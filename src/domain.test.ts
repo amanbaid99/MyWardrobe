@@ -10,6 +10,9 @@ import {
   blankFor,
   draftFromSuggestion,
   layeringPartners,
+  markBought,
+  safeLink,
+  sortWants,
   type Item,
 } from "./domain.ts";
 
@@ -101,4 +104,17 @@ test("layering notes resolve live names and remember finished or removed perfume
     layeringPartners(perfume, items).map((p) => [p.name, p.status]),
     [["Renamed bottle", "on shelf"], ["Finished one", "finished"], ["Dior Sauvage", "gone"]],
   );
+});
+
+test("buy list sorts by priority then price, links must be web links, and buying keeps details", () => {
+  const want = (name: string, want_priority: string, want_price: number | null) =>
+    ({ ...blankFor("top"), display_name: name, lifecycle_status: "wanted", want_priority, want_price }) as Item;
+  const sorted = sortWants([want("C", "low", 10), want("B", "high", 900), want("A", "high", 100), want("D", "medium", null)]);
+  assert.deepEqual(sorted.map((i) => i.display_name), ["A", "B", "D", "C"]);
+  assert.equal(safeLink("https://shop.example/x"), "https://shop.example/x");
+  assert.equal(safeLink("javascript:alert(1)"), "");
+  assert.equal(safeLink("Mall store, size 9"), "");
+  const bought = markBought({ ...want("Linen shirt", "high", 2499), primary_colour: "white" });
+  assert.equal(bought.lifecycle_status, "active");
+  assert.equal(bought.primary_colour, "white");
 });

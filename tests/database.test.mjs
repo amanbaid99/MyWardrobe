@@ -333,6 +333,31 @@ test("Saved outfits and perfume notes stay private to their owner", async () => 
       /check/i,
     );
 
+    // Buy list: wanted items carry price, place and priority, then become owned.
+    const wish = await save({
+      ...base,
+      display_name: "Linen shirt",
+      lifecycle_status: "wanted",
+      want_price: 2499,
+      want_link: "https://example.com/shirt",
+      want_priority: "high",
+    });
+    assert.equal(wish.lifecycle_status, "wanted");
+    assert.equal(Number(wish.want_price), 2499);
+    assert.equal(wish.want_priority, "high");
+    await assert.rejects(
+      db.query("select public.wardrobe_save_outfit('Not yet',$1)", [[wish.item_id]]),
+      /in your wardrobe/i,
+      "wanted items cannot be saved into outfits",
+    );
+    const owned = await save({ ...base, item_id: wish.item_id, display_name: "Linen shirt", lifecycle_status: "active" });
+    assert.equal(owned.lifecycle_status, "active");
+    assert.equal(Number(owned.want_price), 2499, "price kept for reference after buying");
+    await assert.rejects(save({ ...base, display_name: "Bad", want_priority: "urgent" }), /check/i);
+    await assert.rejects(save({ ...base, display_name: "Bad", want_price: -5 }), /check/i);
+    await assert.rejects(save({ ...base, display_name: "Bad", lifecycle_status: "stolen" }), /check/i);
+    await db.query("select public.wardrobe_delete_item($1)", [owned.item_id]);
+
     const outfit = (
       await db.query(
         "select public.wardrobe_save_outfit('Office',$1) as o",

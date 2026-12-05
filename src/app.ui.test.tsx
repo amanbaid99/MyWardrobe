@@ -102,6 +102,30 @@ test("perfume layering picks from the shelf and keeps finished bottles", async (
   expect(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
 });
 
+test("buy list adds wishes with price and moves bought items into the closet", async () => {
+  await openSample();
+  fireEvent.click(screen.getAllByRole("button", { name: /Buy list/ })[0]);
+  await screen.findByRole("heading", { name: "Buy list" });
+  expect(screen.queryByRole("button", { name: "Open White linen shirt" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Shop/ }).getAttribute("rel")).toContain("noopener");
+  fireEvent.click(screen.getByRole("button", { name: "Add to buy list" }));
+  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  const form = screen.getByRole("dialog", { name: "Add to buy list" });
+  fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Navy overshirt" } });
+  fireEvent.change(within(form).getByLabelText("Price (₹)"), { target: { value: "3299" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Must have" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save to buy list" }));
+  expect(await screen.findByText("Navy overshirt added to your buy list.")).toBeTruthy();
+  expect(screen.getByText("₹3,299")).toBeTruthy();
+  // Wishes stay out of the closet until bought.
+  const card = screen.getByRole("button", { name: "Open Navy overshirt" }).closest("article")!;
+  fireEvent.click(within(card as HTMLElement).getByRole("button", { name: /Bought it/ }));
+  expect(await screen.findByText("Navy overshirt moved to your closet.")).toBeTruthy();
+  fireEvent.click(screen.getAllByRole("button", { name: /Closet/ })[0]);
+  expect(await screen.findByRole("button", { name: "Open Navy overshirt" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Open White linen shirt" })).toBeNull();
+});
+
 test("outfit builder suggests, locks and saves a look", async () => {
   await openSample();
   fireEvent.click(screen.getAllByRole("button", { name: /Outfits/ })[0]);

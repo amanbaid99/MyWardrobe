@@ -20,7 +20,7 @@ export type Item = {
   fit: string;
   formality: string;
   notes: string;
-  lifecycle_status: "active" | "archived";
+  lifecycle_status: "active" | "archived" | "wanted";
   created_at: string;
   season?: string;
   quantity?: number;
@@ -40,6 +40,10 @@ export type Item = {
   // Added by the perfume-layering migration. Names are stored so the note
   // survives when the other perfume is finished or deleted.
   layer_with?: LayerRef[];
+  // Added by the buy-list migration; used while lifecycle_status is "wanted".
+  want_price?: number | null;
+  want_link?: string;
+  want_priority?: string;
 };
 export type LayerRef = { item_id: string; name: string };
 
@@ -134,6 +138,9 @@ export const blankItem: Item = {
   rating: null,
   impression: "",
   layer_with: [],
+  want_price: null,
+  want_link: "",
+  want_priority: "medium",
 };
 
 export function blankFor(category: Category): Item {
@@ -190,6 +197,34 @@ export function draftFromSuggestion(raw: Record<string, unknown>): Item {
 }
 
 export const isActive = (i: Item) => i.lifecycle_status === "active";
+export const isArchived = (i: Item) => i.lifecycle_status === "archived";
+export const isWanted = (i: Item) => i.lifecycle_status === "wanted";
+export const priorities = ["high", "medium", "low"];
+const priorityRank: Record<string, number> = { high: 0, medium: 1, low: 2 };
+
+/** Buy list order: priority first, then cheapest, then name. */
+export function sortWants(items: Item[]) {
+  return [...items].sort(
+    (a, b) =>
+      (priorityRank[a.want_priority || "medium"] ?? 1) - (priorityRank[b.want_priority || "medium"] ?? 1) ||
+      (a.want_price ?? Infinity) - (b.want_price ?? Infinity) ||
+      a.display_name.localeCompare(b.display_name),
+  );
+}
+
+/** Only plain web links are shown as clickable; anything else is treated as a shop name. */
+export function safeLink(value?: string) {
+  const v = (value || "").trim();
+  return /^https?:\/\/[^\s]+$/i.test(v) ? v : "";
+}
+
+export const formatPrice = (n?: number | null) =>
+  n == null ? "" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
+
+/** Turns a buy-list entry into an owned piece, keeping every detail. */
+export function markBought(item: Item): Item {
+  return { ...item, lifecycle_status: "active" };
+}
 
 /**
  * Resolves layering notes against the current collection. A perfume that was
@@ -202,7 +237,7 @@ export function layeringPartners(perfume: Item, items: Item[]) {
       ...ref,
       name: match?.display_name || ref.name,
       item: match,
-      status: !match ? "gone" : isActive(match) ? "on shelf" : "finished",
+      status: !match || match.lifecycle_status === "wanted" ? "gone" : isActive(match) ? "on shelf" : "finished",
     } as const;
   });
 }
@@ -358,6 +393,9 @@ const sampleRows: SampleRow[] = [
       impression: "Clean, woody, works everywhere. My safe office pick.",
     },
   ],
+  ["White linen shirt", "top", "shirt", "white", "solid", "smart", { lifecycle_status: "wanted", want_price: 2499, want_priority: "high", want_link: "https://example.com/linen-shirt", notes: "For summer office days" }],
+  ["Suede chelsea boots", "shoes", "boots", "brown", "solid", "smart", { lifecycle_status: "wanted", want_price: 6999, want_priority: "medium", want_link: "Mall store, size 9" }],
+  ["Khamrah", "fragrance", "eau-de-parfum", "brown", "solid", "casual", { lifecycle_status: "wanted", brand: "Lattafa", inspired_by: "Kilian Angels' Share", want_price: 2800, want_priority: "low" }],
 ];
 export const demoWardrobe: Item[] = sampleRows.map(([name, category, sub, colour, pattern, formality, extra], n) => ({
   ...blankItem,

@@ -1,12 +1,22 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { db } from "./db";
-import { blankFor, demoOutfits, demoWardrobe, isActive, type Category, type Item, type Outfit } from "./domain";
+import {
+  blankFor,
+  demoOutfits,
+  demoWardrobe,
+  isActive,
+  markBought,
+  type Category,
+  type Item,
+  type Outfit,
+} from "./domain";
 import { Icon } from "./Icon";
 import { Landing } from "./Landing";
 import { Closet } from "./Closet";
 import { Perfumes } from "./Perfumes";
 import { Outfits } from "./Outfits";
+import { BuyList } from "./BuyList";
 import { ItemSheet } from "./ItemSheet";
 import { Sheet } from "./ui";
 import { applyTheme, loadTheme, type Theme } from "./theme";
@@ -14,24 +24,31 @@ import type { AuthMode } from "./AuthDialog";
 import "@fontsource-variable/geist/wght.css";
 import "./style.css";
 
-const AuthDialog = lazy(() => import("./AuthDialog").then((m) => ({ default: m.AuthDialog })));
+const AuthDialog = lazy(() =>
+  import("./AuthDialog").then((m) => ({ default: m.AuthDialog })),
+);
 
-type Page = "closet" | "outfits" | "perfumes";
+type Page = "closet" | "outfits" | "perfumes" | "buylist";
 const pages: [Page, string, string][] = [
   ["closet", "Closet", "hanger"],
   ["outfits", "Outfits", "outfits"],
   ["perfumes", "Perfumes", "perfume"],
+  ["buylist", "Buy list", "bag"],
 ];
 const pageFromHash = (): Page => {
   const h = location.hash.slice(1);
-  return h === "outfits" || h === "perfumes" ? h : "closet";
+  return h === "outfits" || h === "perfumes" || h === "buylist" ? h : "closet";
 };
 /** True when the saved-outfits-and-perfume-notes migration has not been applied yet. */
 const missingFunction = (e: { code?: string; message?: string } | null) =>
-  !!e && (e.code === "PGRST202" || /could not find the function/i.test(e.message || ""));
+  !!e &&
+  (e.code === "PGRST202" ||
+    /could not find the function/i.test(e.message || ""));
 
 function download(name: string, data: unknown) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+  );
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
@@ -47,7 +64,9 @@ export function App() {
   const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [upgraded, setUpgraded] = useState(false);
   const [access, setAccess] = useState(false);
-  const [loadState, setLoadState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [loadState, setLoadState] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >("idle");
   const [loadError, setLoadError] = useState("");
   const [reloadKey, reload] = useState(0);
   const [page, setPage] = useState<Page>(pageFromHash);
@@ -92,7 +111,9 @@ export function App() {
       })
       .catch(() => {
         if (cancelled) return;
-        setError("Could not restore your sign-in. Check your connection and reload.");
+        setError(
+          "Could not restore your sign-in. Check your connection and reload.",
+        );
         setReady(true);
       });
     return () => {
@@ -123,7 +144,10 @@ export function App() {
     setLoadState("loading");
     (async () => {
       const supabase = await db();
-      const [boot, list] = await Promise.all([supabase.rpc("wardrobe_bootstrap"), supabase.rpc("wardrobe_list_outfits")]);
+      const [boot, list] = await Promise.all([
+        supabase.rpc("wardrobe_bootstrap"),
+        supabase.rpc("wardrobe_list_outfits"),
+      ]);
       if (n !== epoch.current) return;
       if (boot.error) throw boot.error;
       if (list.error && !missingFunction(list.error)) throw list.error;
@@ -161,28 +185,52 @@ export function App() {
         created_at: item.created_at || new Date().toISOString(),
       };
     if (!session || !access) throw new Error("Sign in again to save.");
-    const { data, error } = await (await db()).rpc("wardrobe_save_item", { payload: item });
+    const { data, error } = await (
+      await db()
+    ).rpc("wardrobe_save_item", { payload: item });
     if (error) throw error;
     return data as Item;
   }
-  const upsert = (saved: Item) => setItems((p) => [saved, ...p.filter((i) => i.item_id !== saved.item_id)]);
+  const upsert = (saved: Item) =>
+    setItems((p) => [saved, ...p.filter((i) => i.item_id !== saved.item_id)]);
 
   async function saveItem(item: Item) {
     const wasNew = !item.item_id;
     const saved = await persist(item);
     upsert(saved);
     setEditing(null);
+    const bought =
+      item.item_id &&
+      editing?.lifecycle_status === "wanted" &&
+      saved.lifecycle_status === "active";
     setToast(
-      saved.lifecycle_status === "archived"
-        ? `${saved.display_name} archived.`
-        : wasNew
-          ? `${saved.display_name} added.`
-          : `${saved.display_name} saved.`,
+      bought
+        ? `${saved.display_name} moved to your ${saved.category === "fragrance" ? "perfumes" : "closet"}.`
+        : saved.lifecycle_status === "archived"
+          ? `${saved.display_name} ${saved.category === "fragrance" ? "marked as finished" : "archived"}.`
+          : saved.lifecycle_status === "wanted"
+            ? `${saved.display_name} ${wasNew ? "added to your buy list" : "saved"}.`
+            : wasNew
+              ? `${saved.display_name} added.`
+              : `${saved.display_name} saved.`,
     );
+  }
+  async function buy(item: Item) {
+    try {
+      const saved = await persist(markBought(item));
+      upsert(saved);
+      setToast(
+        `${saved.display_name} moved to your ${saved.category === "fragrance" ? "perfumes" : "closet"}.`,
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
   async function deleteItem(item: Item) {
     if (live) {
-      const { error } = await (await db()).rpc("wardrobe_delete_item", { target_id: item.item_id });
+      const { error } = await (
+        await db()
+      ).rpc("wardrobe_delete_item", { target_id: item.item_id });
       if (error) throw error;
     }
     setItems((p) => p.filter((i) => i.item_id !== item.item_id));
@@ -201,9 +249,17 @@ export function App() {
   }
   async function saveOutfit(name: string, ids: string[]) {
     let saved: Outfit;
-    if (demo) saved = { outfit_id: crypto.randomUUID(), name, item_ids: ids, created_at: new Date().toISOString() };
+    if (demo)
+      saved = {
+        outfit_id: crypto.randomUUID(),
+        name,
+        item_ids: ids,
+        created_at: new Date().toISOString(),
+      };
     else {
-      const { data, error } = await (await db()).rpc("wardrobe_save_outfit", { outfit_name: name, owned_ids: ids });
+      const { data, error } = await (
+        await db()
+      ).rpc("wardrobe_save_outfit", { outfit_name: name, owned_ids: ids });
       if (error) throw error;
       saved = data;
     }
@@ -212,7 +268,9 @@ export function App() {
   async function deleteOutfit(outfit: Outfit) {
     try {
       if (live) {
-        const { error } = await (await db()).rpc("wardrobe_delete_outfit", { target_id: outfit.outfit_id });
+        const { error } = await (
+          await db()
+        ).rpc("wardrobe_delete_outfit", { target_id: outfit.outfit_id });
         if (error) throw error;
       }
       setOutfits((p) => p.filter((o) => o.outfit_id !== outfit.outfit_id));
@@ -229,10 +287,21 @@ export function App() {
       if (error) setError(error.message);
     }
   }
-  const add = (category?: Category) => setEditing(blankFor(category || (page === "perfumes" ? "fragrance" : "top")));
+  const add = (category?: Category) => {
+    const blank = blankFor(
+      category || (page === "perfumes" ? "fragrance" : "top"),
+    );
+    setEditing(
+      page === "buylist" ? { ...blank, lifecycle_status: "wanted" } : blank,
+    );
+  };
   const favourite = upgraded ? toggleFavourite : undefined;
   // Layering needs the layer_with column; items from an older database lack it.
-  const layering = upgraded && (demo || items.length === 0 || items.some((i) => Array.isArray(i.layer_with)));
+  // Newer columns are detected from loaded items, so an older database degrades gracefully.
+  const hasColumn = (key: keyof Item) =>
+    upgraded && (demo || items.length === 0 || items.some((i) => key in i));
+  const layering = hasColumn("layer_with");
+  const buyList = hasColumn("want_priority");
   const email = session?.user.email || "";
   const initial = demo ? "S" : (email[0] || "Y").toUpperCase();
   const workspace = demo || !!session;
@@ -246,7 +315,11 @@ export function App() {
             {error}
           </p>
         )}
-        <Landing ready={ready} onSignIn={signIn} onSample={() => setDemo(true)} />
+        <Landing
+          ready={ready}
+          onSignIn={signIn}
+          onSample={() => setDemo(true)}
+        />
       </>
     );
   else
@@ -254,7 +327,11 @@ export function App() {
       <div className="app">
         <aside className="sidebar">
           <span className="brand">Wardrobe</span>
-          <button className="primary add-side" onClick={() => add()} disabled={!access}>
+          <button
+            className="primary add-side"
+            onClick={() => add()}
+            disabled={!access}
+          >
             <Icon name="plus" /> Add
           </button>
           <nav aria-label="Main">
@@ -280,7 +357,11 @@ export function App() {
         <div className="shell">
           <header className="appbar">
             <span className="brand">Wardrobe</span>
-            <button className="avatar-button" aria-label="Account" onClick={() => setAccountOpen(true)}>
+            <button
+              className="avatar-button"
+              aria-label="Account"
+              onClick={() => setAccountOpen(true)}
+            >
               <span className="avatar">{initial}</span>
             </button>
           </header>
@@ -298,13 +379,21 @@ export function App() {
             {error && (
               <p className="alert banner" role="alert">
                 <span>{error}</span>
-                <button className="icon-button" aria-label="Dismiss" onClick={() => setError("")}>
+                <button
+                  className="icon-button"
+                  aria-label="Dismiss"
+                  onClick={() => setError("")}
+                >
                   <Icon name="close" />
                 </button>
               </p>
             )}
             {loadState === "loading" ? (
-              <section className="page" role="status" aria-label="Opening your wardrobe">
+              <section
+                className="page"
+                role="status"
+                aria-label="Opening your wardrobe"
+              >
                 <div className="skeleton title" />
                 <div className="grid">
                   {Array.from({ length: 6 }, (_, i) => (
@@ -318,14 +407,20 @@ export function App() {
                 <p className="muted" role="alert">
                   {loadError}
                 </p>
-                <button className="primary" onClick={() => reload((v) => v + 1)}>
+                <button
+                  className="primary"
+                  onClick={() => reload((v) => v + 1)}
+                >
                   Try again
                 </button>
               </section>
             ) : !access ? (
               <section className="empty">
                 <h2>Your account is ready.</h2>
-                <p className="muted">Wardrobe access hasn't been enabled for this account yet. Ask the owner to add you.</p>
+                <p className="muted">
+                  Wardrobe access hasn't been enabled for this account yet. Ask
+                  the owner to add you.
+                </p>
                 <button className="secondary" onClick={signOut}>
                   Sign out
                 </button>
@@ -339,6 +434,14 @@ export function App() {
                 onDelete={deleteOutfit}
                 onAdd={() => add("top")}
               />
+            ) : page === "buylist" ? (
+              <BuyList
+                items={items}
+                enabled={buyList}
+                onOpen={setEditing}
+                onAdd={add}
+                onBought={buy}
+              />
             ) : page === "perfumes" ? (
               <Perfumes
                 items={items}
@@ -348,20 +451,34 @@ export function App() {
                 onFavourite={favourite}
               />
             ) : (
-              <Closet items={items} onOpen={setEditing} onAdd={add} onFavourite={favourite} />
+              <Closet
+                items={items}
+                onOpen={setEditing}
+                onAdd={add}
+                onFavourite={favourite}
+              />
             )}
           </main>
         </div>
         <nav className="tabbar" aria-label="Mobile navigation">
           <div className="tabs">
             {pages.map(([id, label, icon]) => (
-              <button key={id} aria-current={page === id ? "page" : undefined} onClick={() => go(id)}>
+              <button
+                key={id}
+                aria-current={page === id ? "page" : undefined}
+                onClick={() => go(id)}
+              >
                 <Icon name={icon} />
                 <span>{label}</span>
               </button>
             ))}
           </div>
-          <button className="fab" aria-label="Add a piece" onClick={() => add()} disabled={!access}>
+          <button
+            className="fab"
+            aria-label="Add a piece"
+            onClick={() => add()}
+            disabled={!access}
+          >
             <Icon name="plus" />
           </button>
         </nav>
@@ -414,7 +531,11 @@ export function App() {
                       setTheme(t);
                     }}
                   >
-                    {t === "system" ? "Match device" : t === "light" ? "Light" : "Dark"}
+                    {t === "system"
+                      ? "Match device"
+                      : t === "light"
+                        ? "Light"
+                        : "Dark"}
                   </button>
                 ))}
               </div>
@@ -423,15 +544,20 @@ export function App() {
               <button
                 className="secondary"
                 onClick={() =>
-                  download("my-wardrobe.json", { exported_at: new Date().toISOString(), items, outfits })
+                  download("my-wardrobe.json", {
+                    exported_at: new Date().toISOString(),
+                    items,
+                    outfits,
+                  })
                 }
               >
                 <Icon name="download" /> Export my data
               </button>
             )}
             <p className="muted small">
-              Photos are never stored. When you use photo capture, the image goes to an AI model only to read its
-              details, then it is discarded.
+              Photos are never stored. When you use photo capture, the image
+              goes to an AI model only to read its details, then it is
+              discarded.
             </p>
             {demo ? (
               <button

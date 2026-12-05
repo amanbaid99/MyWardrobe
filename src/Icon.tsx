@@ -1,4 +1,5 @@
 const paths: Record<string, string> = {
+  bag: "M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2",
   heart:
     "M12 20s-7-4.4-9.2-9A5.3 5.3 0 0 1 12 6a5.3 5.3 0 0 1 9.2 5C19 15.6 12 20 12 20z",
   hanger:

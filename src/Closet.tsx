@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { closetCategories, isActive, labels, singular, type Category, type Item } from "./domain";
+import { closetCategories, isActive, isArchived, labels, singular, type Category, type Item } from "./domain";
 import { Icon } from "./Icon";
 import { ChipRow, Tile } from "./ui";
 
@@ -18,7 +18,7 @@ export function Closet({
   const [query, setQuery] = useState("");
   const clothes = items.filter((i) => i.category !== "fragrance");
   const active = clothes.filter(isActive);
-  const archived = clothes.filter((i) => !isActive(i));
+  const archived = clothes.filter(isArchived);
   const count = (c: Category) => active.filter((i) => i.category === c).length;
   const looks =
     count("top") * count("bottom") * Math.max(1, count("shoes")) + count("one_piece") * Math.max(1, count("shoes"));

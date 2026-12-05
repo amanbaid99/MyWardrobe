@@ -42,14 +42,18 @@ export function ItemSheet({
   const [step, setStep] = useState<Step>(isNew ? "start" : "form");
   const [draft, setDraft] = useState<Item>(initial);
   const [fromPhoto, setFromPhoto] = useState(false);
-  const originOf = (i: Item) => (i.is_clone ? "clone" : i.inspired_by ? "inspired" : "original");
+  const originOf = (i: Item) =>
+    i.is_clone ? "clone" : i.inspired_by ? "inspired" : "original";
   const [origin, setOrigin] = useState(originOf(initial));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const perfume = draft.category === "fragrance";
+  const wanted = draft.lifecycle_status === "wanted";
   const set = (patch: Partial<Item>) => setDraft((d) => ({ ...d, ...patch }));
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial) || origin !== originOf(initial);
+  const dirty =
+    JSON.stringify(draft) !== JSON.stringify(initial) ||
+    origin !== originOf(initial);
 
   function close() {
     if (busy) return;
@@ -64,7 +68,12 @@ export function ItemSheet({
     try {
       const image = await resizePhoto(file);
       const suggestion = await analysePhoto(image);
-      setDraft({ ...suggestion, display_name: suggestion.display_name || suggestedName(suggestion) });
+      setDraft({
+        ...suggestion,
+        display_name: suggestion.display_name || suggestedName(suggestion),
+        lifecycle_status: initial.lifecycle_status,
+        want_priority: initial.want_priority,
+      });
       setOrigin(originOf(suggestion));
       setFromPhoto(true);
       setStep("form");
@@ -84,7 +93,10 @@ export function ItemSheet({
       const lineage =
         draft.category !== "fragrance" || origin === "original"
           ? { inspired_by: "", is_clone: false }
-          : { inspired_by: (draft.inspired_by || "").trim(), is_clone: origin === "clone" };
+          : {
+              inspired_by: (draft.inspired_by || "").trim(),
+              is_clone: origin === "clone",
+            };
       await onSave({
         ...draft,
         ...(notesEnabled ? lineage : {}),
@@ -92,25 +104,44 @@ export function ItemSheet({
         display_name: draft.display_name.trim() || suggestedName(draft),
       });
     } catch (err) {
-      setError((err as Error).message || "Could not save. Your changes are still here.");
+      setError(
+        (err as Error).message ||
+          "Could not save. Your changes are still here.",
+      );
       setBusy(false);
     }
   }
 
-  async function act(next: "delete" | "archive" | "restore") {
-    if (next === "delete" && !confirm(`Delete “${draft.display_name}” permanently?`)) return;
+  async function act(next: "delete" | "archive" | "restore" | "bought") {
+    if (
+      next === "delete" &&
+      !confirm(`Delete “${draft.display_name}” permanently?`)
+    )
+      return;
     setBusy(true);
     setError("");
     try {
       if (next === "delete") await onDelete(initial);
-      else await onSave({ ...initial, lifecycle_status: next === "archive" ? "archived" : "active" });
+      else if (next === "bought")
+        await onSave({ ...draft, lifecycle_status: "active" });
+      else
+        await onSave({
+          ...initial,
+          lifecycle_status: next === "archive" ? "archived" : "active",
+        });
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
     }
   }
 
-  const title = isNew ? (perfume ? "Add a perfume" : "Add a piece") : draft.display_name || "Edit";
+  const title = isNew
+    ? wanted
+      ? "Add to buy list"
+      : perfume
+        ? "Add a perfume"
+        : "Add a piece"
+    : draft.display_name || "Edit";
 
   if (step !== "form")
     return (
@@ -119,7 +150,9 @@ export function ItemSheet({
           <div className="analysing" role="status">
             <span className="spinner" />
             <p>Reading colour, type and details…</p>
-            <p className="muted small">Your photo is only used for this and is not saved.</p>
+            <p className="muted small">
+              Your photo is only used for this and is not saved.
+            </p>
           </div>
         ) : (
           <div className="start">
@@ -132,7 +165,11 @@ export function ItemSheet({
               data-testid="photo-input"
               onChange={(e) => void photoChosen(e.target.files?.[0])}
             />
-            <button className="big-choice" disabled={!canAnalyse} onClick={() => fileInput.current?.click()}>
+            <button
+              className="big-choice"
+              disabled={!canAnalyse}
+              onClick={() => fileInput.current?.click()}
+            >
               <Icon name="camera" />
               <span>
                 <b>Snap or upload a photo</b>
@@ -147,7 +184,9 @@ export function ItemSheet({
               <Icon name="edit" />
               <span>
                 <b>Fill it in myself</b>
-                <small>Pick the type, colour and occasion with a few taps.</small>
+                <small>
+                  Pick the type, colour and occasion with a few taps.
+                </small>
               </span>
             </button>
             {error && (
@@ -157,7 +196,8 @@ export function ItemSheet({
             )}
             {canAnalyse && (
               <p className="muted small">
-                Photos are sent to a third-party AI model only to read details, then discarded.
+                Photos are sent to a third-party AI model only to read details,
+                then discarded.
               </p>
             )}
           </div>
@@ -174,28 +214,56 @@ export function ItemSheet({
         <>
           {!isNew && (
             <div className="foot-left">
-              <button type="button" className="ghost danger" disabled={busy} onClick={() => void act("delete")}>
-                <Icon name="trash" /> Delete
-              </button>
               <button
                 type="button"
-                className="ghost"
+                className="ghost danger"
                 disabled={busy}
-                onClick={() => void act(initial.lifecycle_status === "archived" ? "restore" : "archive")}
+                onClick={() => void act("delete")}
               >
-                <Icon name="archive" />{" "}
-                {initial.lifecycle_status === "archived"
-                  ? perfume
-                    ? "Back on shelf"
-                    : "Restore"
-                  : perfume
-                    ? "Mark as finished"
-                    : "Archive"}
+                <Icon name="trash" /> Delete
               </button>
+              {wanted ? (
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={busy}
+                  onClick={() => void act("bought")}
+                >
+                  <Icon name="check" /> Bought it
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    void act(
+                      initial.lifecycle_status === "archived"
+                        ? "restore"
+                        : "archive",
+                    )
+                  }
+                >
+                  <Icon name="archive" />{" "}
+                  {initial.lifecycle_status === "archived"
+                    ? perfume
+                      ? "Back on shelf"
+                      : "Restore"
+                    : perfume
+                      ? "Mark as finished"
+                      : "Archive"}
+                </button>
+              )}
             </div>
           )}
           <button className="primary" form="item-form" disabled={busy}>
-            {busy ? "Saving…" : isNew ? "Save to wardrobe" : "Save changes"}
+            {busy
+              ? "Saving…"
+              : isNew
+                ? wanted
+                  ? "Save to buy list"
+                  : "Save to wardrobe"
+                : "Save changes"}
           </button>
         </>
       }
@@ -214,7 +282,11 @@ export function ItemSheet({
               <Icon name="heart" filled={!!draft.favourite} />
             </button>
           )}
-          {fromPhoto && <span className="preview-note">Suggested from your photo. Check and adjust.</span>}
+          {fromPhoto && (
+            <span className="preview-note">
+              Suggested from your photo. Check and adjust.
+            </span>
+          )}
         </div>
         <div className="fields">
           <label>
@@ -226,18 +298,71 @@ export function ItemSheet({
               onChange={(e) => set({ display_name: e.target.value })}
             />
           </label>
+          {wanted && (
+            <>
+              <div className="field-pair">
+                <label>
+                  Price (₹)
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="1"
+                    value={draft.want_price ?? ""}
+                    placeholder="e.g. 2499"
+                    onChange={(e) =>
+                      set({
+                        want_price:
+                          e.target.value === ""
+                            ? null
+                            : Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Where to buy
+                  <input
+                    value={draft.want_link || ""}
+                    maxLength={500}
+                    placeholder="Shop name or a link"
+                    onChange={(e) => set({ want_link: e.target.value })}
+                  />
+                </label>
+              </div>
+              <fieldset>
+                <legend>Priority</legend>
+                <Chips
+                  label="Priority"
+                  value={draft.want_priority || "medium"}
+                  options={[
+                    { value: "high", label: "Must have" },
+                    { value: "medium", label: "Want" },
+                    { value: "low", label: "Someday" },
+                  ]}
+                  onChange={(v) => set({ want_priority: v })}
+                />
+              </fieldset>
+            </>
+          )}
           <fieldset>
             <legend>What is it?</legend>
             <Chips
               label="Category"
               value={draft.category}
-              options={categories.map((c) => ({ value: c, label: singular[c] }))}
+              options={categories.map((c) => ({
+                value: c,
+                label: singular[c],
+              }))}
               onChange={(c) => {
                 const next = blankFor(c as Item["category"]);
                 set({
                   category: next.category,
                   subcategory: next.subcategory,
-                  primary_colour: draft.primary_colour === "unknown" ? next.primary_colour : draft.primary_colour,
+                  primary_colour:
+                    draft.primary_colour === "unknown"
+                      ? next.primary_colour
+                      : draft.primary_colour,
                 });
               }}
             />
@@ -289,26 +414,39 @@ export function ItemSheet({
                       />
                     </label>
                   )}
-                  <fieldset>
-                    <legend>Your rating</legend>
-                    <Stars value={draft.rating} onChange={(rating) => set({ rating })} />
-                  </fieldset>
-                  <label>
-                    How it feels on you
-                    <textarea
-                      rows={3}
-                      maxLength={1000}
-                      value={draft.impression || ""}
-                      placeholder="Opening, dry-down, longevity, compliments, when you'd wear it…"
-                      onChange={(e) => set({ impression: e.target.value })}
-                    />
-                  </label>
-                  {layeringEnabled && <LayerPicker draft={draft} collection={collection} onChange={(layer_with) => set({ layer_with })} />}
+                  {!wanted && (
+                    <>
+                      <fieldset>
+                        <legend>Your rating</legend>
+                        <Stars
+                          value={draft.rating}
+                          onChange={(rating) => set({ rating })}
+                        />
+                      </fieldset>
+                      <label>
+                        How it feels on you
+                        <textarea
+                          rows={3}
+                          maxLength={1000}
+                          value={draft.impression || ""}
+                          placeholder="Opening, dry-down, longevity, compliments, when you'd wear it…"
+                          onChange={(e) => set({ impression: e.target.value })}
+                        />
+                      </label>
+                      {layeringEnabled && (
+                        <LayerPicker
+                          draft={draft}
+                          collection={collection}
+                          onChange={(layer_with) => set({ layer_with })}
+                        />
+                      )}
+                    </>
+                  )}
                 </>
               ) : (
                 <p className="notice">
-                  Rating, how it feels and what it's inspired by turn on after a one-time database update. You can note
-                  them below for now.
+                  Rating, how it feels and what it's inspired by turn on after a
+                  one-time database update. You can note them below for now.
                 </p>
               )}
               <fieldset>
@@ -324,7 +462,11 @@ export function ItemSheet({
           )}
           <fieldset>
             <legend>{perfume ? "Bottle colour" : "Colour"}</legend>
-            <ColourChoices value={draft.primary_colour} onChange={(v) => set({ primary_colour: v })} compact />
+            <ColourChoices
+              value={draft.primary_colour}
+              onChange={(v) => set({ primary_colour: v })}
+              compact
+            />
           </fieldset>
           {!perfume && draft.category !== "accessory" && (
             <fieldset>
@@ -352,7 +494,11 @@ export function ItemSheet({
               rows={2}
               maxLength={1000}
               value={draft.notes}
-              placeholder={perfume ? "Where you bought it, size, anything else" : "Fit, brand, how you like to wear it"}
+              placeholder={
+                perfume
+                  ? "Where you bought it, size, anything else"
+                  : "Fit, brand, how you like to wear it"
+              }
               onChange={(e) => set({ notes: e.target.value })}
             />
           </label>
@@ -383,22 +529,34 @@ function LayerPicker({
   const chosen = draft.layer_with || [];
   const has = (id: string) => chosen.some((r) => r.item_id === id);
   const shelf = collection.filter(
-    (i) => i.category === "fragrance" && isActive(i) && i.item_id !== draft.item_id,
+    (i) =>
+      i.category === "fragrance" && isActive(i) && i.item_id !== draft.item_id,
   );
-  const offShelf = layeringPartners(draft, collection).filter((p) => p.status !== "on shelf");
+  const offShelf = layeringPartners(draft, collection).filter(
+    (p) => p.status !== "on shelf",
+  );
   const toggle = (item: Item) =>
     onChange(
       has(item.item_id)
         ? chosen.filter((r) => r.item_id !== item.item_id)
-        : [...chosen, { item_id: item.item_id, name: item.display_name }].slice(0, 20),
+        : [...chosen, { item_id: item.item_id, name: item.display_name }].slice(
+            0,
+            20,
+          ),
     );
   return (
     <fieldset>
       <legend>Layers well with</legend>
       {shelf.length === 0 && offShelf.length === 0 ? (
-        <p className="muted small">Add more perfumes to note which ones you layer this with.</p>
+        <p className="muted small">
+          Add more perfumes to note which ones you layer this with.
+        </p>
       ) : (
-        <div className="choice-chips" role="group" aria-label="Layers well with">
+        <div
+          className="choice-chips"
+          role="group"
+          aria-label="Layers well with"
+        >
           {shelf.map((p) => (
             <button
               type="button"
@@ -417,14 +575,20 @@ function LayerPicker({
               aria-pressed="true"
               aria-label={`Remove ${p.name} (${p.status === "gone" ? "removed" : "finished"})`}
               className="choice-chip chosen off-shelf"
-              onClick={() => onChange(chosen.filter((r) => r.item_id !== p.item_id))}
+              onClick={() =>
+                onChange(chosen.filter((r) => r.item_id !== p.item_id))
+              }
             >
-              {p.name} <small>{p.status === "gone" ? "removed" : "finished"}</small> <Icon name="close" />
+              {p.name}{" "}
+              <small>{p.status === "gone" ? "removed" : "finished"}</small>{" "}
+              <Icon name="close" />
             </button>
           ))}
         </div>
       )}
-      <p className="muted small">Saved by name, so this note stays even after a bottle runs out.</p>
+      <p className="muted small">
+        Saved by name, so this note stays even after a bottle runs out.
+      </p>
     </fieldset>
   );
 }

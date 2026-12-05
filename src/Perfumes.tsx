@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isActive, layeringPartners, nice, type Item } from "./domain";
+import { isActive, isArchived, layeringPartners, nice, type Item } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
 import { ChipRow, FavouriteButton, Stars, tint } from "./ui";
@@ -25,7 +25,7 @@ export function Perfumes({
   const [filter, setFilter] = useState("all");
   const bottles = items.filter((i) => i.category === "fragrance");
   const all = bottles.filter(isActive);
-  const finished = bottles.filter((i) => !isActive(i));
+  const finished = bottles.filter(isArchived);
   const originals = all.filter((p) => !p.inspired_by);
   const inspired = all.filter((p) => p.inspired_by);
   const shown = (
@@ -118,7 +118,7 @@ export function Perfumes({
                       ))}
                     </span>
                   )}
-                  {!isActive(p) && <span className="badge">Finished</span>}
+                  {isArchived(p) && <span className="badge">Finished</span>}
                   <span className="tags">
                     {p.formality !== "unknown" && <span>{nice(p.formality)}</span>}
                     {p.season && !["unknown", "all"].includes(p.season) && <span>{nice(p.season)}</span>}
