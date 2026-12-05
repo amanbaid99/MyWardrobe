@@ -110,4 +110,8 @@ test("refills: running low adds one entry, buying tops up the same bottle", () =
   assert.equal(sameBottle(listed, [owned, listed])?.item_id, owned.item_id);
   assert.equal(sameBottle({ ...listed, brand: "Other house" }, [owned, listed]), undefined);
   assert.equal(sameBottle({ ...listed, display_name: "West Coast" }, [owned, listed]), undefined);
+  const sized = { ...listed, display_name: "Illusion 50 ml" };
+  assert.equal(sameBottle(sized, [owned, sized])?.item_id, owned.item_id, "sizes in names are ignored");
+  assert.equal(refillListed(owned, [owned, sized]), true);
+  assert.equal(sameBottle({ ...sized, display_name: "Illusion 2" }, [owned]), undefined);
 });

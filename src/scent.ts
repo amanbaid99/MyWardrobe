@@ -238,7 +238,13 @@ export function lastWornText(p: Item, now: Date) {
   return `Worn ${since} days ago`;
 }
 
-const norm = (s?: string) => (s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// Sizes in names ("Illusion 50 ml", "Tres Nuit 100ml") don't make it a different perfume.
+const norm = (s?: string) =>
+  (s || "")
+    .toLowerCase()
+    .replace(/\b\d+(\.\d+)?\s*ml\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 /** The bottle already on the shelf that a buy-list perfume would top up. */
 export function sameBottle(wanted: Item, items: Item[]) {
   if (wanted.category !== "fragrance") return undefined;
