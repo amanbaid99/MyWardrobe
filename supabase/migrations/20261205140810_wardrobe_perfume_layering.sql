@@ -1,5 +1,5 @@
 -- Wardrobe-only: perfume layering notes.
--- NOT YET APPLIED. Requires the owner's explicit approval before it touches tracker.
+-- APPLIED to production 5 December 2026 as version 20261205140810. Never reapply.
 -- Additive: one column on wardrobe.items and an updated save function.
 -- Each entry is {"item_id": "...", "name": "..."}. The name is kept so the
 -- note survives when the other perfume is finished or deleted.

@@ -1,5 +1,5 @@
--- Wardrobe-only: buy list. Apply after 20261205150000_wardrobe_perfume_layering.
--- NOT YET APPLIED. Requires the owner's explicit approval before it touches tracker.
+-- Wardrobe-only: buy list. Apply after 20261205140810_wardrobe_perfume_layering.
+-- APPLIED to production 5 December 2026 as version 20261205141818. Never reapply.
 -- Additive: a "wanted" lifecycle status and three optional columns on wardrobe.items.
 alter table wardrobe.items drop constraint items_lifecycle_status_check;
 alter table wardrobe.items add constraint items_lifecycle_status_check check(lifecycle_status in ('active','archived','wanted'));
