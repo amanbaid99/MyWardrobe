@@ -293,3 +293,7 @@ Release: `claude/determined-gates-1m8dnr` merged into `wardrobe-foundation` (aut
 ## No signed-out flash on open (5 December 2026)
 
 Owner saw the signed-out home screen for about a second before their wardrobe appeared. Cause: the Supabase client is a lazy chunk, and until `getSession()` resolved the app treated the visitor as signed out. Fix: `hasStoredSession()` checks localStorage `wardrobe-auth-v1` synchronously; while that key exists and the session is still resolving, a centred pulsing icon splash renders instead of the landing page. New visitors still see the landing page immediately. Verified: new UI test (9/9), unit/DB 14/14, build; Playwright with the client chunk delayed 1s shows the splash for a stored session and the landing page directly for a fresh visitor. Committed to `claude/determined-gates-1m8dnr`; not yet on production (awaiting owner go-ahead to push `wardrobe-foundation`).
+
+## Owner-requested item entry (5 December 2026)
+
+Owner asked for a list of bottoms to be added from the backend. Inserted 5 items directly into `wardrobe.items` for the single member in one guarded statement (asserted one membership and exactly 5 rows), using only values allowed by the table checks; chinos filed as subtype `trousers` so the edit sheet's type chips match. Read-back confirmed all fields. Item details are personal data and intentionally not repeated here. No schema, Auth, membership or tracker changes.
