@@ -1022,16 +1022,6 @@ main {
   gap: 8px;
   justify-content: space-between;
 }
-.slots,
-.flatlay {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr 1fr;
-  grid-template-areas:
-    "layer top acc"
-    "layer bottom scent"
-    "shoes bottom scent";
-  gap: 10px;
-}
 .slot {
   position: relative;
   min-height: 112px;
@@ -1040,35 +1030,6 @@ main {
 }
 .slot.filled {
   border-color: transparent;
-}
-.slot-outerwear,
-.lay-outerwear {
-  grid-area: layer;
-}
-.slot-top,
-.lay-top {
-  grid-area: top;
-}
-.slot-bottom,
-.lay-bottom {
-  grid-area: bottom;
-}
-.slot-one_piece,
-.lay-one_piece {
-  grid-row: 1 / 4;
-  grid-column: 2;
-}
-.slot-shoes,
-.lay-shoes {
-  grid-area: shoes;
-}
-.slot-accessory,
-.lay-accessory {
-  grid-area: acc;
-}
-.slot-fragrance,
-.lay-fragrance {
-  grid-area: scent;
 }
 .slot-hit {
   display: grid;
@@ -1164,6 +1125,138 @@ main {
   width: 100%;
   height: 100%;
 }
+/* Outfit canvas: what you wear stacks top to bottom, extras on a rail. */
+.canvas {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) auto;
+  justify-content: center;
+  align-items: start;
+  gap: 12px;
+}
+.canvas:not(:has(.rail)) {
+  grid-template-columns: minmax(0, 400px);
+}
+.body-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 6px 18px;
+  border-radius: var(--radius);
+  background-color: var(--tile);
+  background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+.slot.body.filled {
+  background: none;
+}
+.slot.body {
+  min-height: 0;
+  width: var(--w);
+  aspect-ratio: 1;
+  border: 0;
+}
+.slot.body .slot-hit {
+  position: relative;
+  padding: 0;
+}
+.slot.body .slot-art {
+  position: absolute;
+  inset: 0;
+}
+.slot.body .slot-art .garment-art {
+  width: 100%;
+  height: 100%;
+}
+.slot.body .floor-shadow {
+  display: none;
+}
+.slot.body:not(.filled) .slot-hit::before {
+  content: "";
+  position: absolute;
+  inset: 14% 16%;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+}
+.slot.body .slot-empty {
+  position: relative;
+}
+.slot-top.body {
+  --w: 80%;
+  z-index: 3;
+}
+.slot-bottom.body {
+  --w: 74%;
+  margin-top: -31%;
+  z-index: 2;
+}
+.slot-shoes.body {
+  --w: 52%;
+  margin-top: -15%;
+  z-index: 1;
+}
+.slot-one_piece.body {
+  --w: 88%;
+  z-index: 2;
+}
+.one-piece .slot-shoes.body {
+  margin-top: -13%;
+}
+.slot.body:not(.filled) + .slot.body,
+.slot.body + .slot.body:not(.filled) {
+  margin-top: -10%;
+}
+/* A layer is drawn over the top and cut open down the middle so the top shows through. */
+.slot.worn .layer-over {
+  z-index: 1;
+  inset: -5%;
+  width: auto;
+  clip-path: polygon(0 0, 45% 0, 39% 100%, 61% 100%, 55% 0, 100% 0, 100% 100%, 0 100%);
+}
+.slot.worn .slot-art:not(.layer-over) {
+  inset: 9%;
+  width: auto;
+}
+.slot.body .lock {
+  top: 10%;
+  right: -4%;
+}
+/* Upper pieces overlap the top of lower ones, so their lock sits lower down. */
+.slot-bottom.body .lock {
+  top: 52%;
+}
+.slot-shoes.body .lock {
+  top: 34%;
+}
+.rail {
+  display: grid;
+  gap: 10px;
+  width: 88px;
+}
+.slot.rail {
+  min-height: 0;
+  aspect-ratio: 0.8;
+}
+.slot.rail .slot-art .garment-art {
+  width: 100%;
+}
+.slot.rail .slot-name {
+  font-size: 0.7rem;
+}
+.slot.rail .slot-empty {
+  font-size: 0.75rem;
+}
+.slot.rail .lock {
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+}
+.outfit-caption {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
 .builder-actions,
 .save-row {
   display: flex;
@@ -1192,25 +1285,86 @@ main {
   background: none;
   text-align: left;
 }
+/* Saved looks reuse the canvas proportions in miniature. */
 .flatlay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4%;
   aspect-ratio: 0.9;
-  padding: 12px;
+  padding: 7% 5%;
   margin-bottom: 8px;
   border-radius: var(--radius);
   background-color: var(--tile);
   background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
   background-size: 14px 14px;
-  gap: 2px;
+}
+.flatlay-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 58%;
 }
 .lay {
-  display: grid;
-  place-items: center;
-  min-height: 0;
+  position: relative;
+  display: block;
+  width: var(--w);
+  aspect-ratio: 1;
 }
-.lay .garment-art {
+.lay-art {
+  position: absolute;
+  inset: 0;
+}
+.lay .garment-art,
+.lay-extra .garment-art {
   width: 100%;
   height: 100%;
-  max-height: 100%;
+}
+.lay .floor-shadow {
+  display: none;
+}
+.lay-top {
+  --w: 80%;
+  z-index: 3;
+}
+.lay-bottom {
+  --w: 74%;
+  z-index: 2;
+}
+.lay-top + .lay-bottom {
+  margin-top: -31%;
+}
+.lay-one_piece {
+  --w: 88%;
+  z-index: 2;
+}
+.lay-shoes {
+  --w: 52%;
+  z-index: 1;
+}
+.lay-bottom + .lay-shoes {
+  margin-top: -15%;
+}
+.lay-one_piece + .lay-shoes {
+  margin-top: -13%;
+}
+.lay-top.worn .layer-over {
+  z-index: 1;
+  inset: -5%;
+  clip-path: polygon(0 0, 45% 0, 39% 100%, 61% 100%, 55% 0, 100% 0, 100% 100%, 0 100%);
+}
+.lay-top.worn .lay-art:not(.layer-over) {
+  inset: 9%;
+}
+.flatlay-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 20%;
+}
+.lay-extra {
+  display: block;
+  aspect-ratio: 1;
 }
 .outfit-card .delete {
   position: absolute;

@@ -8,6 +8,7 @@ import {
   picksFromIds,
   shuffleOutfit,
   slotLabels,
+  slots,
   type Item,
   type Outfit,
   type Picks,
@@ -62,13 +63,10 @@ export function Outfits({
   const onePiece = !!picks.one_piece;
   // Optional slots stay hidden until you own something for them.
   const optional = (s: Slot) => (owns(s) ? [s] : []);
-  const visibleSlots: Slot[] = [
-    ...optional("outerwear"),
-    ...(onePiece ? (["one_piece"] as Slot[]) : (["top", "bottom"] as Slot[])),
-    "shoes",
-    ...optional("accessory"),
-    ...optional("fragrance"),
-  ];
+  // The canvas stacks what you wear top to bottom; extras sit on a side rail.
+  const bodySlots: Slot[] = [...(onePiece ? (["one_piece"] as Slot[]) : (["top", "bottom"] as Slot[])), "shoes"];
+  const railSlots: Slot[] = [...optional("outerwear"), ...optional("accessory"), ...optional("fragrance")];
+  const layer = picks.outerwear ? byId.get(picks.outerwear) : undefined;
   const warnings = clashes(chosen);
   const enough = active.filter((i) => i.category !== "fragrance").length >= 2;
 
@@ -106,6 +104,59 @@ export function Outfits({
     } finally {
       setBusy(false);
     }
+  }
+
+  function renderSlot(slot: Slot, where: "body" | "rail") {
+    const item = picks[slot] ? byId.get(picks[slot]!) : undefined;
+    const available = has(slot);
+    // A chosen layer is drawn over the top and opened down the middle, like a jacket worn open.
+    const worn = where === "body" && slot === "top" && layer;
+    return (
+      <div
+        key={slot}
+        className={`slot slot-${slot} ${where}${item ? " filled" : ""}${worn ? " worn" : ""}`}
+        style={where === "rail" && item ? tint(item) : undefined}
+      >
+        <button
+          className="slot-hit"
+          disabled={!available}
+          onClick={() => setChoosing(choosing === slot ? null : slot)}
+          aria-expanded={choosing === slot}
+          aria-label={item ? `${slotLabels[slot]}: ${item.display_name}. Change` : `Choose ${slotLabels[slot].toLowerCase()}`}
+        >
+          {worn && (
+            <span className="slot-art layer-over" aria-hidden="true">
+              <Garment item={layer} />
+            </span>
+          )}
+          {item ? (
+            <span className="slot-art">
+              <Garment item={item} />
+            </span>
+          ) : (
+            <span className="slot-empty">
+              <Icon name="plus" />
+              {available
+                ? slotLabels[slot]
+                : owns(slot)
+                  ? `No ${slotLabels[slot].toLowerCase()} for ${wearLabels[purpose].toLowerCase()}`
+                  : `No ${slotLabels[slot].toLowerCase()} yet`}
+            </span>
+          )}
+          {where === "rail" && item && <span className="slot-name">{item.display_name}</span>}
+        </button>
+        {item && (
+          <button
+            className={locked[slot] ? "lock on" : "lock"}
+            aria-pressed={!!locked[slot]}
+            aria-label={locked[slot] ? `Unlock ${slotLabels[slot].toLowerCase()}` : `Keep ${slotLabels[slot].toLowerCase()} when shuffling`}
+            onClick={() => setLocked((l) => ({ ...l, [slot]: !l[slot] }))}
+          >
+            <Icon name={locked[slot] ? "lock" : "unlock"} />
+          </button>
+        )}
+      </div>
+    );
   }
 
   const candidates = choosing ? pool.filter((i) => i.category === choosing) : [];
@@ -155,51 +206,23 @@ export function Outfits({
                 </button>
               )}
             </div>
-            <div className="slots">
-              {visibleSlots.map((slot) => {
-                const item = picks[slot] ? byId.get(picks[slot]!) : undefined;
-                const available = has(slot);
-                return (
-                  <div key={slot} className={`slot slot-${slot}${item ? " filled" : ""}`} style={item ? tint(item) : undefined}>
-                    <button
-                      className="slot-hit"
-                      disabled={!available}
-                      onClick={() => setChoosing(choosing === slot ? null : slot)}
-                      aria-expanded={choosing === slot}
-                      aria-label={item ? `${slotLabels[slot]}: ${item.display_name}. Change` : `Choose ${slotLabels[slot].toLowerCase()}`}
-                    >
-                      {item ? (
-                        <>
-                          <span className="slot-art">
-                            <Garment item={item} />
-                          </span>
-                          <span className="slot-name">{item.display_name}</span>
-                        </>
-                      ) : (
-                        <span className="slot-empty">
-                          <Icon name="plus" />
-                          {available
-                            ? slotLabels[slot]
-                            : owns(slot)
-                              ? `No ${slotLabels[slot].toLowerCase()} for ${wearLabels[purpose].toLowerCase()}`
-                              : `No ${slotLabels[slot].toLowerCase()} yet`}
-                        </span>
-                      )}
-                    </button>
-                    {item && (
-                      <button
-                        className={locked[slot] ? "lock on" : "lock"}
-                        aria-pressed={!!locked[slot]}
-                        aria-label={locked[slot] ? `Unlock ${slotLabels[slot].toLowerCase()}` : `Keep ${slotLabels[slot].toLowerCase()} when shuffling`}
-                        onClick={() => setLocked((l) => ({ ...l, [slot]: !l[slot] }))}
-                      >
-                        <Icon name={locked[slot] ? "lock" : "unlock"} />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
+            <div className="canvas">
+              <div className={`body-stack${onePiece ? " one-piece" : ""}`} aria-label="Outfit preview">
+                {bodySlots.map((slot) => renderSlot(slot, "body"))}
+              </div>
+              {railSlots.length > 0 && (
+                <div className="rail">{railSlots.map((slot) => renderSlot(slot, "rail"))}</div>
+              )}
             </div>
+            {chosen.length > 0 && (
+              <p className="outfit-caption">
+                {slots
+                  .map((sl) => (picks[sl] ? byId.get(picks[sl]!) : undefined))
+                  .filter(Boolean)
+                  .map((i) => i!.display_name)
+                  .join(" · ")}
+              </p>
+            )}
             {choosing && (
               <div className="picker" role="group" aria-label={`Choose ${slotLabels[choosing].toLowerCase()}`}>
                 <button className="pick none" onClick={() => choose(choosing, null)}>

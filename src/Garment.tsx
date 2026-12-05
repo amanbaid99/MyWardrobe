@@ -806,6 +806,7 @@ export function Garment({ item }: { item: GarmentItem }) {
         </linearGradient>
       </defs>
       <ellipse
+        className="floor-shadow"
         cx="100"
         cy={pair ? 172 : 194}
         rx="64"

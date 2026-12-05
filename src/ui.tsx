@@ -98,17 +98,45 @@ export function Tile({
   );
 }
 
-/** Flat-lay of an outfit's pieces, arranged like clothes laid out on a bed. */
+/** A saved outfit drawn as worn: layer over top, then bottom and shoes; perfume and accessories at the side. */
 export function FlatLay({ items, small = false }: { items: Item[]; small?: boolean }) {
-  const ordered = slots.flatMap((s) => items.filter((i) => i.category === s));
-  const hasLayer = ordered.some((i) => i.category === "outerwear");
+  const of = (c: string) => items.find((i) => i.category === c);
+  const top = of("top");
+  const layer = of("outerwear");
+  const onePiece = of("one_piece");
+  const bottom = of("bottom");
+  const shoes = of("shoes");
+  const extras = items.filter((i) => i.category === "accessory" || i.category === "fragrance");
+  const art = (i: Item, cls = "lay-art") => (
+    <span className={cls}>
+      <Garment item={i} />
+    </span>
+  );
   return (
-    <div className={`flatlay${hasLayer ? " layered" : ""}${small ? " small" : ""}`}>
-      {ordered.map((i) => (
-        <span key={i.item_id} className={`lay lay-${i.category}`} title={i.display_name}>
-          <Garment item={i} />
-        </span>
-      ))}
+    <div className={`flatlay${small ? " small" : ""}`}>
+      <div className="flatlay-body">
+        {!onePiece && (top || layer) && (
+          <span className={`lay lay-top${top && layer ? " worn" : ""}`}>
+            {top && art(top)}
+            {layer && art(layer, top ? "lay-art layer-over" : "lay-art")}
+          </span>
+        )}
+        {onePiece ? (
+          <span className="lay lay-one_piece">{art(onePiece)}</span>
+        ) : (
+          bottom && <span className="lay lay-bottom">{art(bottom)}</span>
+        )}
+        {shoes && <span className="lay lay-shoes">{art(shoes)}</span>}
+      </div>
+      {extras.length > 0 && (
+        <div className="flatlay-side">
+          {extras.map((i) => (
+            <span key={i.item_id} className="lay-extra" title={i.display_name}>
+              <Garment item={i} />
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
