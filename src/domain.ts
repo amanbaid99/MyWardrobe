@@ -25,6 +25,8 @@ export type Item = {
   season?: string;
   quantity?: number;
   usage_group?: string;
+  /** Exact colour from the colour picker; primary_colour keeps the nearest named match. */
+  colour_hex?: string | null;
   sleeve_length?: string;
   condition?: string;
   material?: string;
@@ -114,6 +116,47 @@ export const colours: Record<string, string> = {
   unknown: "#c5c2bc",
 };
 export const patterns = ["solid", "striped", "checked", "other"];
+
+/** The handful shown first; the rest sit behind "More colours". */
+export const commonColours: Record<"clothes" | "fragrance", string[]> = {
+  clothes: ["black", "white", "grey", "charcoal", "navy", "blue", "light_blue", "beige", "cream", "brown", "olive", "maroon"],
+  fragrance: ["gold", "silver", "black", "white", "blue", "navy", "brown", "red", "pink", "green"],
+};
+export const validHex = (v?: string | null): v is string => !!v && /^#[0-9a-f]{6}$/i.test(v);
+const rgb = (hex: string) => [1, 3, 5].map((n) => parseInt(hex.slice(n, n + 2), 16));
+/** sRGB hex to CIE Lab, where straight-line distance roughly matches how different colours look. */
+function lab(hex: string) {
+  const [r, g, b] = rgb(hex).map((v) => {
+    const c = v / 255;
+    return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92;
+  });
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+  const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+/** Closest named colour to a picked shade, so outfit clash checks keep working. */
+export function nearestColour(hex: string): string {
+  if (!validHex(hex)) return "unknown";
+  const [l, a, b] = lab(hex);
+  let best = "unknown";
+  let bestD = Infinity;
+  for (const [key, value] of Object.entries(colours)) {
+    if (key === "unknown" || key === "multicolour") continue;
+    const [l2, a2, b2] = lab(value);
+    const d = (l - l2) ** 2 + (a - a2) ** 2 + (b - b2) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = key;
+    }
+  }
+  return best;
+}
+/** The colour an item is drawn in: the picked shade if any, else its named colour. */
+export function fillOf(item: Pick<Item, "primary_colour" | "colour_hex">): string {
+  return validHex(item.colour_hex) ? item.colour_hex.toLowerCase() : colours[item.primary_colour] || colours.unknown;
+}
 export const occasions = ["casual", "smart", "formal"];
 
 /** What a piece is worn for. Stored comma-separated in usage_group, so one piece can serve several. */

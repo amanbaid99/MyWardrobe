@@ -1,4 +1,5 @@
-import { colours, nice } from "./domain";
+import { useState } from "react";
+import { colours, nearestColour, nice, validHex } from "./domain";
 export function ColourChoices({
   value,
   onChange,
@@ -124,6 +125,71 @@ export function Chips({
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Common colours first, a full colour picker for anything else, and the full named list on request. */
+export function ColourPicker({
+  value,
+  hex,
+  common,
+  onPick,
+}: {
+  value: string;
+  hex?: string | null;
+  common: string[];
+  onPick: (named: string, hex: string | null) => void;
+}) {
+  const custom = validHex(hex) ? hex.toLowerCase() : null;
+  const [more, setMore] = useState(false);
+  const shown = [...common];
+  if (!custom && value && value !== "unknown" && !shown.includes(value)) shown.push(value);
+  const swatch = (key: string) => (
+    <button
+      key={key}
+      type="button"
+      title={key === "unknown" ? "Not sure" : nice(key)}
+      aria-label={key === "unknown" ? "Not sure" : nice(key)}
+      aria-pressed={!custom && value === key}
+      className={!custom && value === key ? "choice-chip chosen" : "choice-chip"}
+      onClick={() => onPick(key, null)}
+    >
+      <span style={{ background: colours[key] }} />
+    </button>
+  );
+  return (
+    <div className="colour-picker">
+      <div role="group" aria-label="Common colours" className="choice-chips colour-chips compact">
+        {shown.map(swatch)}
+        <label
+          className={custom ? "choice-chip custom-colour chosen" : "choice-chip custom-colour"}
+          title="Pick any colour"
+        >
+          <span style={custom ? { background: custom } : undefined} />
+          <input
+            type="color"
+            aria-label="Pick any colour"
+            value={custom || colours[value] || colours.unknown}
+            onChange={(e) => onPick(nearestColour(e.target.value), e.target.value.toLowerCase())}
+          />
+        </label>
+      </div>
+      <div className="colour-picker-foot">
+        <button type="button" className="link" aria-expanded={more} onClick={() => setMore(!more)}>
+          {more ? "Fewer colours" : "More colours"}
+        </button>
+        <span className="muted small">
+          {custom ? `Your colour, closest to ${nice(value).toLowerCase()}` : value !== "unknown" ? nice(value) : ""}
+        </span>
+      </div>
+      {more && (
+        <div role="group" aria-label="All colours" className="choice-chips colour-chips compact">
+          {Object.keys(colours)
+            .filter((k) => !shown.includes(k))
+            .map(swatch)}
+        </div>
+      )}
     </div>
   );
 }

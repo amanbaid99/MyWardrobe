@@ -1,11 +1,11 @@
 import { useId, type ReactNode } from "react";
-import { colours, type Item } from "./domain";
+import { fillOf, type Item } from "./domain";
 
 type GarmentItem = Pick<
   Item,
   "category" | "primary_colour" | "subcategory" | "pattern"
 > &
-  Partial<Pick<Item, "sleeve_length">>;
+  Partial<Pick<Item, "sleeve_length" | "colour_hex">>;
 
 function hexToRgb(hex: string) {
   const n = parseInt(hex.replace("#", ""), 16);
@@ -24,8 +24,7 @@ export function luminance(hex: string) {
   const [r, g, b] = hexToRgb(hex);
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 }
-export const garmentFill = (colour: string) =>
-  colours[colour] || colours.unknown;
+export const garmentFill = (item: Pick<Item, "primary_colour" | "colour_hex">) => fillOf(item);
 
 const defaultSleeve: Record<string, string> = {
   "t-shirt": "half",
@@ -39,7 +38,7 @@ const defaultSleeve: Record<string, string> = {
  */
 export function Garment({ item }: { item: GarmentItem }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const fill = garmentFill(item.primary_colour);
+  const fill = garmentFill(item);
   const dark = luminance(fill) < 0.32;
   const outline = dark ? shade(fill, -0.45) : shade(fill, -0.38);
   const detail = dark ? shade(fill, 0.32) : shade(fill, -0.42);

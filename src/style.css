@@ -333,6 +333,36 @@ legend {
   width: 24px;
   height: 24px;
 }
+.colour-picker {
+  display: grid;
+  gap: 10px;
+}
+.colour-picker-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.custom-colour {
+  position: relative;
+  cursor: pointer;
+}
+.custom-colour span {
+  background: conic-gradient(#e0605a, #e6c34f, #7cc06a, #5aa7d6, #8c6bd1, #d769a8, #e0605a);
+}
+.custom-colour:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.custom-colour input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
 
 /* ---------- Shell ---------- */
 .brand {

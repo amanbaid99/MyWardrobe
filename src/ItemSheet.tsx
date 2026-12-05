@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { analysePhoto, resizePhoto } from "./capture";
-import { Chips, ColourChoices } from "./Choices";
+import { Chips, ColourPicker } from "./Choices";
 import {
   blankFor,
   categories,
@@ -10,6 +10,7 @@ import {
   singular,
   subtypes,
   suggestedName,
+  commonColours,
   groupsOf,
   toggleGroup,
   wearGroups,
@@ -466,10 +467,11 @@ export function ItemSheet({
           )}
           <fieldset>
             <legend>{perfume ? "Bottle colour" : "Colour"}</legend>
-            <ColourChoices
+            <ColourPicker
               value={draft.primary_colour}
-              onChange={(v) => set({ primary_colour: v })}
-              compact
+              hex={draft.colour_hex}
+              common={commonColours[perfume ? "fragrance" : "clothes"]}
+              onPick={(primary_colour, colour_hex) => set({ primary_colour, colour_hex })}
             />
           </fieldset>
           {!perfume && draft.category !== "accessory" && (

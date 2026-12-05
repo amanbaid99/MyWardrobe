@@ -225,3 +225,19 @@ test("pieces can be tagged for work and the closet and outfits filter by it", as
   expect(tops.map((b) => b.textContent)).toEqual(["None", expect.stringMatching(/Charcoal/)]);
   expect(screen.getByRole("button", { name: /No bottom for work|Choose bottom/ })).toBeTruthy();
 });
+
+test("colour shows common swatches, more on request, and any picked shade", async () => {
+  await openSample();
+  fireEvent.click(screen.getByRole("button", { name: "Add a piece" }));
+  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  const form = screen.getByRole("dialog", { name: "Add a piece" });
+  const common = within(form).getByRole("group", { name: "Common colours" });
+  expect(within(common).getByRole("button", { name: "Navy" })).toBeTruthy();
+  expect(within(common).queryByRole("button", { name: "Lilac" })).toBeNull();
+  fireEvent.click(within(form).getByRole("button", { name: "More colours" }));
+  fireEvent.click(within(within(form).getByRole("group", { name: "All colours" })).getByRole("button", { name: "Lilac" }));
+  expect(within(common).getByRole("button", { name: "Lilac" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.change(within(form).getByLabelText("Pick any colour"), { target: { value: "#1f2a44" } });
+  expect(within(form).getByText("Your colour, closest to navy")).toBeTruthy();
+  expect((within(form).getByLabelText("Name") as HTMLInputElement).placeholder).toMatch(/^Navy/);
+});

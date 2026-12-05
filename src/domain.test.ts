@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   clashes,
+  fillOf,
+  nearestColour,
   forGroup,
   groupsOf,
   toggleGroup,
@@ -137,4 +139,14 @@ test("wear-for groups toggle, keep a stable order and filter outfit pools", () =
   ];
   assert.deepEqual(forGroup(pieces, "work").map((i) => i.item_id), ["a", "c", "e"]);
   assert.equal(forGroup(pieces, "any").length, 5);
+});
+
+test("picked colours snap to the nearest named colour and draw exactly", () => {
+  assert.equal(nearestColour("#000000"), "black");
+  assert.equal(nearestColour("#ffffff"), "white");
+  assert.equal(nearestColour("#1f2a44"), "navy");
+  assert.equal(nearestColour("#7a7b52"), "olive");
+  assert.equal(nearestColour("nope"), "unknown");
+  assert.equal(fillOf({ primary_colour: "navy", colour_hex: "#1F2A44" }), "#1f2a44");
+  assert.equal(fillOf({ primary_colour: "navy", colour_hex: null }), "#343f56");
 });

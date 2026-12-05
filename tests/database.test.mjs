@@ -358,6 +358,15 @@ test("Saved outfits and perfume notes stay private to their owner", async () => 
     await assert.rejects(save({ ...base, display_name: "Bad", lifecycle_status: "stolen" }), /check/i);
     await db.query("select public.wardrobe_delete_item($1)", [owned.item_id]);
 
+    // Exact picked colour: stored lowercase, kept when omitted, cleared by null, validated.
+    const tinted = await save({ ...base, display_name: "Teal shirt", primary_colour: "blue", colour_hex: "#2A8C8C" });
+    assert.equal(tinted.colour_hex, "#2a8c8c");
+    const { colour_hex: _omit, ...older } = { ...base, item_id: tinted.item_id, display_name: "Teal shirt" };
+    assert.equal((await save(older)).colour_hex, "#2a8c8c", "older clients keep the picked colour");
+    assert.equal((await save({ ...older, colour_hex: null })).colour_hex, null, "choosing a named colour clears it");
+    await assert.rejects(save({ ...base, display_name: "Bad", colour_hex: "red" }), /check/i);
+    await db.query("select public.wardrobe_delete_item($1)", [tinted.item_id]);
+
     const outfit = (
       await db.query(
         "select public.wardrobe_save_outfit('Office',$1) as o",

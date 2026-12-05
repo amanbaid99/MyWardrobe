@@ -4,7 +4,7 @@ import { Icon } from "./Icon";
 import { nice, slots, type Item } from "./domain";
 
 export const tint = (item: Pick<Item, "primary_colour">) =>
-  ({ "--tint": garmentFill(item.primary_colour) }) as CSSProperties;
+  ({ "--tint": garmentFill(item) }) as CSSProperties;
 
 /** Modal panel: a bottom sheet on phones, a centred dialog on desktop. */
 export function Sheet({
