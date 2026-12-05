@@ -245,3 +245,7 @@ Verification: `npm run build` passes; `npm test` 12/12 (domain rules, AI sanitis
 Release: committed to branch `claude/determined-gates-1m8dnr` only. Not merged to `wardrobe-foundation`, so production is unchanged until the owner approves.
 
 Next: owner approves migration, apply it, merge to `wardrobe-foundation` to deploy, then test signed in on a phone.
+
+## App icon (5 December 2026)
+
+User asked for a better home-screen icon, sharing hanger-style references. New mark: cream hanger on espresso (#2a2420) with a soft warm glow, matching the app palette. Files in `public/`: `icon.svg` (rounded, favicon and in-app brand mark), `icon-192.png`/`icon-512.png` (rounded, purpose any), `icon-maskable-192.png`/`icon-maskable-512.png` (full bleed, hanger inside the 80% safe zone for Android masks), `apple-touch-icon.png` (180px, full bleed; iOS rounds it). Before this, iOS had no apple-touch-icon and saved a page screenshot instead. `index.html` now links the touch icon and iOS web-app meta tags; manifest colours match the December palette. Rendered with the bundled Chromium. Verified: build, 12/12 unit, 6/6 UI tests, icons served with 200 from a production preview. Phones cache home-screen icons: remove and re-add the shortcut after deploy to see the new one.
