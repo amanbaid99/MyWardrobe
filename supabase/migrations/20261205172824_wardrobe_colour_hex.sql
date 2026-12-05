@@ -1,5 +1,5 @@
 -- Wardrobe-only: exact colour from the colour picker.
--- NOT YET APPLIED. Requires the owner's explicit approval before it touches tracker.
+-- APPLIED to production 5 December 2026 as version 20261205172824. Never reapply.
 -- Additive: one nullable column; primary_colour still holds the nearest named colour.
 alter table wardrobe.items add column colour_hex text check(colour_hex ~ '^#[0-9a-f]{6}$');
 
