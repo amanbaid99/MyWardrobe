@@ -779,6 +779,28 @@ main {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.layers {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.layers b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.layers .gone {
+  color: var(--ink-3);
+}
+.perfume.finished .perfume-art {
+  opacity: 0.55;
+}
+.choice-chip.off-shelf small {
+  opacity: 0.7;
+  font-weight: 500;
+}
+.choice-chip.off-shelf .icon {
+  width: 14px;
+  height: 14px;
+}
 .tags {
   display: flex;
   gap: 6px;

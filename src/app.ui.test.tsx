@@ -84,6 +84,24 @@ test("perfume journal records lineage, rating and how it feels", async () => {
   expect(screen.getAllByLabelText("4 out of 5").length).toBeGreaterThan(0);
 });
 
+test("perfume layering picks from the shelf and keeps finished bottles", async () => {
+  await openSample();
+  fireEvent.click(screen.getAllByRole("button", { name: /Perfumes/ })[0]);
+  expect(await screen.findByText(/Dior Sauvage \(removed\)/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Open Bleu de Chanel" }));
+  const form = screen.getByRole("dialog", { name: "Bleu de Chanel" });
+  const picker = within(form).getAllByRole("group", { name: "Layers well with" }).at(-1)!;
+  fireEvent.click(within(picker).getByRole("button", { name: "Club de Nuit Intense Man" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await screen.findByText("Bleu de Chanel saved.");
+  // Finish Club de Nuit: Bleu's note keeps it, flagged as finished.
+  fireEvent.click(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" }));
+  fireEvent.click(screen.getByRole("button", { name: /Mark as finished/ }));
+  expect(await screen.findByText(/Club de Nuit Intense Man \(finished\)/)).toBeTruthy();
+  fireEvent.click(within(screen.getByRole("group", { name: "Filter perfumes" })).getByRole("button", { name: /Finished/ }));
+  expect(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
+});
+
 test("outfit builder suggests, locks and saves a look", async () => {
   await openSample();
   fireEvent.click(screen.getAllByRole("button", { name: /Outfits/ })[0]);

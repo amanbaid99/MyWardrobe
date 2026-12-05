@@ -9,6 +9,7 @@ import {
   suggestedName,
   blankFor,
   draftFromSuggestion,
+  layeringPartners,
   type Item,
 } from "./domain.ts";
 
@@ -83,4 +84,21 @@ test("AI suggestions are sanitised before review", () => {
   assert.equal(shirt.category, "top");
   assert.equal(shirt.inspired_by, "");
   assert.equal(shirt.is_clone, false);
+});
+
+test("layering notes resolve live names and remember finished or removed perfumes", () => {
+  const perfume = { ...blankFor("fragrance"), item_id: "p1", layer_with: [
+    { item_id: "p2", name: "Old name" },
+    { item_id: "p3", name: "Finished one" },
+    { item_id: "p4", name: "Dior Sauvage" },
+  ] } as Item;
+  const items = [
+    perfume,
+    { ...blankFor("fragrance"), item_id: "p2", display_name: "Renamed bottle" },
+    { ...blankFor("fragrance"), item_id: "p3", display_name: "Finished one", lifecycle_status: "archived" },
+  ] as Item[];
+  assert.deepEqual(
+    layeringPartners(perfume, items).map((p) => [p.name, p.status]),
+    [["Renamed bottle", "on shelf"], ["Finished one", "finished"], ["Dior Sauvage", "gone"]],
+  );
 });

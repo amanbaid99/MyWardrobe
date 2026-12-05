@@ -305,6 +305,34 @@ test("Saved outfits and perfume notes stay private to their owner", async () => 
     assert.equal(cleared.rating, null, "rating can be cleared");
     await assert.rejects(save({ ...edited, rating: 9 }), /check/i);
 
+    // Layering notes keep the partner's name, so they outlive the bottle.
+    const partner = await save({
+      ...base,
+      display_name: "Bleu de Chanel",
+      category: "fragrance",
+      subcategory: "eau-de-parfum",
+      primary_colour: "navy",
+      pattern: "unknown",
+    });
+    const layered = await save({
+      ...cleared,
+      layer_with: [{ item_id: partner.item_id, name: "Bleu de Chanel" }],
+    });
+    assert.equal(layered.layer_with.length, 1);
+    await db.query("select public.wardrobe_delete_item($1)", [partner.item_id]);
+    const afterDelete = (
+      await db.query("select public.wardrobe_bootstrap() as data")
+    ).rows[0].data.items.find((i) => i.item_id === layered.item_id);
+    assert.equal(afterDelete.layer_with[0].name, "Bleu de Chanel", "note survives deletion");
+    const untouched = await save({ ...base, item_id: layered.item_id, display_name: "Club de Nuit", category: "fragrance", subcategory: "eau-de-toilette", primary_colour: "black", pattern: "unknown" });
+    assert.equal(untouched.layer_with.length, 1, "older clients keep layering notes");
+    assert.equal((await save({ ...base, display_name: "Plain tee" })).layer_with.length, 0);
+    await assert.rejects(save({ ...layered, layer_with: { not: "an array" } }), /check/i);
+    await assert.rejects(
+      save({ ...layered, layer_with: Array.from({ length: 21 }, (_, n) => ({ item_id: String(n), name: "x" })) }),
+      /check/i,
+    );
+
     const outfit = (
       await db.query(
         "select public.wardrobe_save_outfit('Office',$1) as o",

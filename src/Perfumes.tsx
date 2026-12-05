@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { isActive, nice, type Item } from "./domain";
+import { isActive, layeringPartners, nice, type Item } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
 import { ChipRow, FavouriteButton, Stars, tint } from "./ui";
@@ -23,11 +23,15 @@ export function Perfumes({
   onFavourite?: (item: Item) => void;
 }) {
   const [filter, setFilter] = useState("all");
-  const all = items.filter((i) => i.category === "fragrance" && isActive(i));
+  const bottles = items.filter((i) => i.category === "fragrance");
+  const all = bottles.filter(isActive);
+  const finished = bottles.filter((i) => !isActive(i));
   const originals = all.filter((p) => !p.inspired_by);
   const inspired = all.filter((p) => p.inspired_by);
   const shown = (
-    filter === "favourites"
+    filter === "finished"
+      ? finished
+      : filter === "favourites"
       ? all.filter((p) => p.favourite)
       : filter === "originals"
         ? originals
@@ -55,7 +59,7 @@ export function Perfumes({
           Ratings, how a scent feels, and what it's inspired by turn on after a one-time database update.
         </p>
       )}
-      {all.length > 0 && notesEnabled && (
+      {all.length + finished.length > 0 && notesEnabled && (
         <ChipRow
           label="Filter perfumes"
           value={filter}
@@ -65,10 +69,11 @@ export function Perfumes({
             { value: "favourites", label: "Favourites", icon: "heart" },
             { value: "originals", label: "Originals", count: originals.length },
             { value: "inspired", label: "Clones & inspired", count: inspired.length },
+            ...(finished.length ? [{ value: "finished", label: "Finished", count: finished.length }] : []),
           ]}
         />
       )}
-      {all.length === 0 ? (
+      {all.length + finished.length === 0 ? (
         <div className="empty">
           <Icon name="perfume" />
           <h2>Your scent shelf is empty</h2>
@@ -86,7 +91,7 @@ export function Perfumes({
       ) : (
         <div className="perfume-list">
           {shown.map((p) => (
-            <article key={p.item_id} className="perfume" style={tint(p)}>
+            <article key={p.item_id} className={isActive(p) ? "perfume" : "perfume finished"} style={tint(p)}>
               <button className="perfume-hit" onClick={() => onOpen(p)} aria-label={`Open ${p.display_name}`}>
                 <span className="perfume-art">
                   <Garment item={p} />
@@ -101,6 +106,19 @@ export function Perfumes({
                     <span className={p.is_clone ? "badge clone" : "badge"}>{perfumeLineage(p)}</span>
                   )}
                   {p.impression && <span className="impression">{p.impression}</span>}
+                  {notesEnabled && (p.layer_with?.length || 0) > 0 && (
+                    <span className="layers">
+                      <b>Layers with</b>{" "}
+                      {layeringPartners(p, items).map((l, n) => (
+                        <span key={l.item_id} className={l.status === "on shelf" ? "" : "gone"}>
+                          {n > 0 && " + "}
+                          {l.name}
+                          {l.status !== "on shelf" && ` (${l.status === "gone" ? "removed" : "finished"})`}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  {!isActive(p) && <span className="badge">Finished</span>}
                   <span className="tags">
                     {p.formality !== "unknown" && <span>{nice(p.formality)}</span>}
                     {p.season && !["unknown", "all"].includes(p.season) && <span>{nice(p.season)}</span>}

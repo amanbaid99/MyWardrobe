@@ -231,6 +231,8 @@ export function App() {
   }
   const add = (category?: Category) => setEditing(blankFor(category || (page === "perfumes" ? "fragrance" : "top")));
   const favourite = upgraded ? toggleFavourite : undefined;
+  // Layering needs the layer_with column; items from an older database lack it.
+  const layering = upgraded && (demo || items.length === 0 || items.some((i) => Array.isArray(i.layer_with)));
   const email = session?.user.email || "";
   const initial = demo ? "S" : (email[0] || "Y").toUpperCase();
   const workspace = demo || !!session;
@@ -379,6 +381,8 @@ export function App() {
           key={editing.item_id || "new"}
           initial={editing}
           canAnalyse={live}
+          collection={items}
+          layeringEnabled={layering}
           notesEnabled={upgraded}
           onSave={saveItem}
           onDelete={deleteItem}

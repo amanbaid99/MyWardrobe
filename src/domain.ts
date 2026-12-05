@@ -37,7 +37,11 @@ export type Item = {
   is_clone?: boolean;
   rating?: number | null;
   impression?: string;
+  // Added by the perfume-layering migration. Names are stored so the note
+  // survives when the other perfume is finished or deleted.
+  layer_with?: LayerRef[];
 };
+export type LayerRef = { item_id: string; name: string };
 
 export type Outfit = {
   outfit_id: string;
@@ -129,6 +133,7 @@ export const blankItem: Item = {
   is_clone: false,
   rating: null,
   impression: "",
+  layer_with: [],
 };
 
 export function blankFor(category: Category): Item {
@@ -185,6 +190,22 @@ export function draftFromSuggestion(raw: Record<string, unknown>): Item {
 }
 
 export const isActive = (i: Item) => i.lifecycle_status === "active";
+
+/**
+ * Resolves layering notes against the current collection. A perfume that was
+ * finished (archived) or deleted keeps its saved name and is flagged.
+ */
+export function layeringPartners(perfume: Item, items: Item[]) {
+  return (perfume.layer_with || []).map((ref) => {
+    const match = items.find((i) => i.item_id === ref.item_id);
+    return {
+      ...ref,
+      name: match?.display_name || ref.name,
+      item: match,
+      status: !match ? "gone" : isActive(match) ? "on shelf" : "finished",
+    } as const;
+  });
+}
 
 /* ---------- Outfits ---------- */
 
@@ -318,6 +339,10 @@ const sampleRows: SampleRow[] = [
       rating: 4,
       impression: "Smoky pineapple opening, very loud for the first hour. Great value for evenings.",
       favourite: true,
+      layer_with: [
+        { item_id: "sample-15", name: "Bleu de Chanel" },
+        { item_id: "sample-gone", name: "Dior Sauvage" },
+      ],
     },
   ],
   [
