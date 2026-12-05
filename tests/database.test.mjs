@@ -367,6 +367,44 @@ test("Saved outfits and perfume notes stay private to their owner", async () => 
     await assert.rejects(save({ ...base, display_name: "Bad", colour_hex: "red" }), /check/i);
     await db.query("select public.wardrobe_delete_item($1)", [tinted.item_id]);
 
+    // Perfume shelf: wear time, scent tags, bottle size and fill level are validated and kept by older clients.
+    const scent = { ...base, display_name: "Evening oud", category: "fragrance", subcategory: "eau-de-parfum", primary_colour: "black", pattern: "unknown" };
+    const shelf = await save({ ...scent, wear_time: "evening,festive", scent_tags: "oud,spicy", bottle_ml: 100, fill_level: "half" });
+    assert.equal(shelf.wear_time, "evening,festive");
+    assert.equal(shelf.scent_tags, "oud,spicy");
+    assert.equal(Number(shelf.bottle_ml), 100);
+    assert.equal(shelf.fill_level, "half");
+    assert.equal(shelf.wear_count, 0);
+    const kept = await save({ ...scent, item_id: shelf.item_id });
+    assert.equal(kept.wear_time, "evening,festive", "older clients keep wear time");
+    assert.equal(kept.fill_level, "half", "older clients keep fill level");
+    assert.equal(Number(kept.bottle_ml), 100, "older clients keep bottle size");
+    assert.equal((await save({ ...kept, bottle_ml: null })).bottle_ml, null, "bottle size can be cleared");
+    await assert.rejects(save({ ...scent, display_name: "Bad", wear_time: "brunch" }), /check/i);
+    await assert.rejects(save({ ...scent, display_name: "Bad", scent_tags: "oud,,spicy" }), /check/i);
+    await assert.rejects(save({ ...scent, display_name: "Bad", fill_level: "quarter" }), /check/i);
+    await assert.rejects(save({ ...scent, display_name: "Bad", bottle_ml: 0 }), /check/i);
+
+    // Wear log: once per day, never moved backwards, untouched by ordinary saves, owner only.
+    const wear = async (id, day) =>
+      (await db.query("select public.wardrobe_log_wear($1,$2::date) as w", [id, day])).rows[0].w;
+    const day = async (offset) =>
+      (await db.query(`select (current_date + ${offset})::text as d`)).rows[0].d;
+    const today = await day(0), twoAgo = await day(-2);
+    assert.equal((await wear(shelf.item_id, today)).wear_count, 1);
+    assert.equal((await wear(shelf.item_id, today)).wear_count, 1, "same day counts once");
+    const back = await wear(shelf.item_id, twoAgo);
+    assert.equal(back.wear_count, 2, "a missed earlier day still counts");
+    assert.equal(back.last_worn_on, today, "last worn never moves backwards");
+    const edited2 = await save({ ...scent, item_id: shelf.item_id, last_worn_on: null, wear_count: 0 });
+    assert.equal(edited2.wear_count, 2, "saving a piece cannot reset its wear log");
+    assert.equal(edited2.last_worn_on, today);
+    await assert.rejects(wear(shelf.item_id, await day(-30)), /last week/i);
+    await db.exec(`set request.jwt.claim.sub='${bob}';`);
+    await assert.rejects(wear(shelf.item_id, today), /not found|access denied/i, "others cannot log wears");
+    await db.exec(`set request.jwt.claim.sub='${alice}';`);
+    await db.query("select public.wardrobe_delete_item($1)", [shelf.item_id]);
+
     const outfit = (
       await db.query(
         "select public.wardrobe_save_outfit('Office',$1) as o",

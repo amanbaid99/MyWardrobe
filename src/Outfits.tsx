@@ -18,6 +18,7 @@ import {
 } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
+import { purposeForOutfit, rankPerfumes } from "./scent";
 import { ChipRow, FlatLay, tint } from "./ui";
 
 const occasionOptions = [
@@ -73,8 +74,18 @@ export function Outfits({
   function shuffle() {
     const keep: Picks = {};
     for (const s of Object.keys(locked) as Slot[]) if (locked[s] && picks[s]) keep[s] = picks[s];
-    setPicks(shuffleOutfit(pool, occasion, keep));
+    const next = shuffleOutfit(pool, occasion, keep);
+    // The scent comes from the perfume-of-the-day ranking for this outfit's purpose,
+    // picking among the top three so shuffling still gives variety.
+    if (!keep.fragrance) {
+      const top = scentRanking().slice(0, 3);
+      if (top.length) next.fragrance = top[Math.floor(Math.random() * top.length)].item.item_id;
+    }
+    setPicks(next);
     setMessage("");
+  }
+  function scentRanking() {
+    return rankPerfumes(pool, { now: new Date(), purpose: purposeForOutfit(purpose) });
   }
   function choose(slot: Slot, id: string | null) {
     setPicks((p) => {
@@ -159,7 +170,15 @@ export function Outfits({
     );
   }
 
-  const candidates = choosing ? pool.filter((i) => i.category === choosing) : [];
+  const candidates = !choosing
+    ? []
+    : choosing === "fragrance"
+      ? (() => {
+          // Best match for this outfit first; deodorants and empty bottles stay at the end.
+          const ranked = scentRanking().map((r) => r.item);
+          return [...ranked, ...pool.filter((i) => i.category === "fragrance" && !ranked.includes(i))];
+        })()
+      : pool.filter((i) => i.category === choosing);
 
   return (
     <section className="page">

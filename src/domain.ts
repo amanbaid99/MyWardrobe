@@ -46,6 +46,14 @@ export type Item = {
   want_price?: number | null;
   want_link?: string;
   want_priority?: string;
+  // Added by the perfume-shelf migration.
+  wear_time?: string;
+  scent_tags?: string;
+  bottle_ml?: number | null;
+  fill_level?: string;
+  /** Written only by wardrobe_log_wear; YYYY-MM-DD in the owner's local day. */
+  last_worn_on?: string | null;
+  wear_count?: number;
 };
 export type LayerRef = { item_id: string; name: string };
 
@@ -202,6 +210,10 @@ export const blankItem: Item = {
   want_price: null,
   want_link: "",
   want_priority: "medium",
+  wear_time: "",
+  scent_tags: "",
+  bottle_ml: null,
+  fill_level: "unknown",
 };
 
 export function blankFor(category: Category): Item {
@@ -435,6 +447,10 @@ const sampleRows: SampleRow[] = [
       rating: 4,
       impression: "Smoky pineapple opening, very loud for the first hour. Great value for evenings.",
       favourite: true,
+      wear_time: "evening",
+      scent_tags: "fruity,smoky,woody",
+      bottle_ml: 105,
+      fill_level: "low",
       layer_with: [
         { item_id: "sample-15", name: "Bleu de Chanel" },
         { item_id: "sample-gone", name: "Dior Sauvage" },
@@ -452,6 +468,10 @@ const sampleRows: SampleRow[] = [
       brand: "Chanel",
       rating: 5,
       impression: "Clean, woody, works everywhere. My safe office pick.",
+      wear_time: "day,evening",
+      scent_tags: "fresh,citrus,woody",
+      bottle_ml: 100,
+      fill_level: "half",
     },
   ],
   ["White linen shirt", "top", "shirt", "white", "solid", "smart", { lifecycle_status: "wanted", want_price: 2499, want_priority: "high", want_link: "https://example.com/linen-shirt", notes: "For summer office days" }],

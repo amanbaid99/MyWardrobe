@@ -12,6 +12,7 @@ import {
   suggestedName,
   commonColours,
   groupsOf,
+  nice,
   toggleGroup,
   wearGroups,
   wearLabels,
@@ -20,6 +21,7 @@ import {
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
 import { isActive, layeringPartners, type LayerRef } from "./domain";
+import { fillLabels, fillLevels, refillListed, scentTags, tagsOf, timesOf, toggleIn, wearTimeLabels, wearTimes } from "./scent";
 import { Sheet, Stars, tint } from "./ui";
 
 type Step = "start" | "analysing" | "form";
@@ -30,6 +32,7 @@ export function ItemSheet({
   collection,
   layeringEnabled,
   notesEnabled,
+  shelfEnabled = false,
   onSave,
   onDelete,
   onClose,
@@ -39,7 +42,9 @@ export function ItemSheet({
   collection: Item[];
   layeringEnabled: boolean;
   notesEnabled: boolean;
-  onSave: (item: Item) => Promise<void>;
+  /** Wear time, scent, bottle size and fill level columns exist. */
+  shelfEnabled?: boolean;
+  onSave: (item: Item, options?: { refill?: boolean }) => Promise<void>;
   onDelete: (item: Item) => Promise<void>;
   onClose: () => void;
 }) {
@@ -56,6 +61,10 @@ export function ItemSheet({
   const perfume = draft.category === "fragrance";
   const wanted = draft.lifecycle_status === "wanted";
   const set = (patch: Partial<Item>) => setDraft((d) => ({ ...d, ...patch }));
+  const [refill, setRefill] = useState(true);
+  const runningLow = draft.fill_level === "low" || draft.fill_level === "empty";
+  const offerRefill =
+    shelfEnabled && perfume && !wanted && draft.lifecycle_status === "active" && runningLow && !refillListed(draft, collection);
   const dirty =
     JSON.stringify(draft) !== JSON.stringify(initial) ||
     origin !== originOf(initial);
@@ -107,7 +116,7 @@ export function ItemSheet({
         ...(notesEnabled ? lineage : {}),
         brand: (draft.brand || "").trim(),
         display_name: draft.display_name.trim() || suggestedName(draft),
-      });
+      }, { refill: offerRefill && refill });
     } catch (err) {
       setError(
         (err as Error).message ||
@@ -438,6 +447,63 @@ export function ItemSheet({
                           onChange={(e) => set({ impression: e.target.value })}
                         />
                       </label>
+                      {shelfEnabled && (
+                        <>
+                          <fieldset>
+                            <legend>When do you wear it?</legend>
+                            <div className="choice-chips">
+                              {wearTimes.map((t) => {
+                                const on = timesOf(draft).includes(t);
+                                return (
+                                  <button
+                                    key={t}
+                                    type="button"
+                                    aria-pressed={on}
+                                    className={on ? "choice-chip chosen" : "choice-chip"}
+                                    onClick={() => set({ wear_time: toggleIn(draft.wear_time, t, wearTimes) })}
+                                  >
+                                    {wearTimeLabels[t]}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </fieldset>
+                          <fieldset>
+                            <legend>What does it smell like?</legend>
+                            <div className="choice-chips">
+                              {scentTags.map((t) => {
+                                const on = tagsOf(draft).includes(t);
+                                return (
+                                  <button
+                                    key={t}
+                                    type="button"
+                                    aria-pressed={on}
+                                    className={on ? "choice-chip chosen" : "choice-chip"}
+                                    onClick={() => set({ scent_tags: toggleIn(draft.scent_tags, t, scentTags) })}
+                                  >
+                                    {nice(t)}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </fieldset>
+                          <fieldset>
+                            <legend>How much is left?</legend>
+                            <Chips
+                              label="How much is left"
+                              value={draft.fill_level || "unknown"}
+                              options={fillLevels.map((f) => ({ value: f, label: fillLabels[f] }))}
+                              onChange={(v) => set({ fill_level: v })}
+                            />
+                          </fieldset>
+                          {offerRefill && (
+                            <label className="refill-check">
+                              <input type="checkbox" checked={refill} onChange={(e) => setRefill(e.target.checked)} />
+                              Add a refill to my buy list
+                            </label>
+                          )}
+                        </>
+                      )}
                       {layeringEnabled && (
                         <LayerPicker
                           draft={draft}
@@ -453,6 +519,24 @@ export function ItemSheet({
                   Rating, how it feels and what it's inspired by turn on after a
                   one-time database update. You can note them below for now.
                 </p>
+              )}
+              {shelfEnabled && (
+                <label>
+                  Bottle size (ml)
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0.5}
+                    max={1000}
+                    step={0.5}
+                    placeholder="e.g. 100"
+                    value={draft.bottle_ml ?? ""}
+                    onChange={(e) => {
+                      const n = parseFloat(e.target.value);
+                      set({ bottle_ml: Number.isFinite(n) && n > 0 ? Math.min(n, 1000) : null });
+                    }}
+                  />
+                </label>
               )}
               <fieldset>
                 <legend>Season</legend>

@@ -11,6 +11,7 @@ import {
   type Item,
   type Outfit,
 } from "./domain";
+import { localDay, refillFor, sameBottle } from "./scent";
 import { Icon } from "./Icon";
 import { Landing } from "./Landing";
 import { Closet } from "./Closet";
@@ -204,17 +205,61 @@ export function App() {
   const upsert = (saved: Item) =>
     setItems((p) => [saved, ...p.filter((i) => i.item_id !== saved.item_id)]);
 
-  async function saveItem(item: Item) {
+  async function removeItem(item: Item) {
+    if (live) {
+      const { error } = await (
+        await db()
+      ).rpc("wardrobe_delete_item", { target_id: item.item_id });
+      if (error) throw error;
+    }
+    setItems((p) => p.filter((i) => i.item_id !== item.item_id));
+  }
+  /**
+   * Buying a perfume you already own tops up that bottle instead of adding a
+   * duplicate. Returns false when there is no match or the owner prefers a second bottle.
+   */
+  async function topUp(wanted: Item) {
+    const existing = shelf ? sameBottle(wanted, items) : undefined;
+    if (
+      !existing ||
+      !confirm(
+        `You already have ${existing.display_name} on your shelf. Update that bottle instead of adding a second one?`,
+      )
+    )
+      return false;
+    const saved = await persist({
+      ...existing,
+      fill_level: "full",
+      bottle_ml: wanted.bottle_ml ?? existing.bottle_ml ?? null,
+    });
+    upsert(saved);
+    if (wanted.item_id) await removeItem(wanted);
+    setEditing(null);
+    setToast(`${saved.display_name} topped up and taken off your buy list.`);
+    return true;
+  }
+  async function saveItem(item: Item, options?: { refill?: boolean }) {
     const wasNew = !item.item_id;
+    const buying =
+      !!item.item_id &&
+      editing?.lifecycle_status === "wanted" &&
+      item.lifecycle_status === "active";
+    if (buying && (await topUp(item))) return;
     const saved = await persist(item);
     upsert(saved);
     setEditing(null);
-    const bought =
-      item.item_id &&
-      editing?.lifecycle_status === "wanted" &&
-      saved.lifecycle_status === "active";
+    let extra = "";
+    if (options?.refill) {
+      try {
+        upsert(await persist(refillFor(saved)));
+        extra = " Refill added to your buy list.";
+      } catch {
+        extra = " Couldn't add the refill to your buy list.";
+      }
+    }
+    const bought = buying && saved.lifecycle_status === "active";
     setToast(
-      bought
+      (bought
         ? `${saved.display_name} moved to your ${saved.category === "fragrance" ? "perfumes" : "closet"}.`
         : saved.lifecycle_status === "archived"
           ? `${saved.display_name} ${saved.category === "fragrance" ? "marked as finished" : "archived"}.`
@@ -222,11 +267,35 @@ export function App() {
             ? `${saved.display_name} ${wasNew ? "added to your buy list" : "saved"}.`
             : wasNew
               ? `${saved.display_name} added.`
-              : `${saved.display_name} saved.`,
+              : `${saved.display_name} saved.`) + extra,
     );
+  }
+  async function logWear(item: Item) {
+    const day = localDay(new Date());
+    try {
+      let saved: Item;
+      if (demo)
+        saved = {
+          ...item,
+          wear_count: (item.wear_count || 0) + (item.last_worn_on === day ? 0 : 1),
+          last_worn_on: day,
+        };
+      else {
+        const { data, error } = await (
+          await db()
+        ).rpc("wardrobe_log_wear", { target_id: item.item_id, worn_on: day });
+        if (error) throw error;
+        saved = data as Item;
+      }
+      upsert(saved);
+      setToast(`Enjoy ${saved.display_name} today.`);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
   async function buy(item: Item) {
     try {
+      if (await topUp(item)) return;
       const saved = await persist(markBought(item));
       upsert(saved);
       setToast(
@@ -237,13 +306,7 @@ export function App() {
     }
   }
   async function deleteItem(item: Item) {
-    if (live) {
-      const { error } = await (
-        await db()
-      ).rpc("wardrobe_delete_item", { target_id: item.item_id });
-      if (error) throw error;
-    }
-    setItems((p) => p.filter((i) => i.item_id !== item.item_id));
+    await removeItem(item);
     setEditing(null);
     setToast(`${item.display_name} deleted.`);
   }
@@ -312,6 +375,7 @@ export function App() {
     upgraded && (demo || items.length === 0 || items.some((i) => key in i));
   const layering = hasColumn("layer_with");
   const buyList = hasColumn("want_priority");
+  const shelf = hasColumn("fill_level");
   const email = session?.user.email || "";
   const initial = demo ? "S" : (email[0] || "Y").toUpperCase();
   const workspace = demo || !!session;
@@ -465,6 +529,8 @@ export function App() {
                 onOpen={setEditing}
                 onAdd={() => add("fragrance")}
                 onFavourite={favourite}
+                shelfEnabled={shelf}
+                onWear={logWear}
               />
             ) : (
               <Closet
@@ -517,6 +583,7 @@ export function App() {
           collection={items}
           layeringEnabled={layering}
           notesEnabled={upgraded}
+          shelfEnabled={shelf}
           onSave={saveItem}
           onDelete={deleteItem}
           onClose={() => setEditing(null)}
