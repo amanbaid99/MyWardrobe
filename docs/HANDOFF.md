@@ -289,3 +289,7 @@ Owner said: "Also empty my list now I'll start from scratch. Do all the above ch
 Wardrobe reset (owner-requested data operation): in one guarded transaction, deleted the member's 61 items, 0 outfits and 10 stale recommendation rows from the old app (they referenced the deleted items; no foreign keys). The transaction asserted exactly one membership and the exact counts before committing. After: 0 items, 0 outfits, 0 recommendations, membership and preferences untouched. No tracker finance tables, Auth settings, triggers or memberships were changed.
 
 Release: `claude/determined-gates-1m8dnr` merged into `wardrobe-foundation` (auto-deploys production), including the sign-in sheet and tile-name fixes.
+
+## No signed-out flash on open (5 December 2026)
+
+Owner saw the signed-out home screen for about a second before their wardrobe appeared. Cause: the Supabase client is a lazy chunk, and until `getSession()` resolved the app treated the visitor as signed out. Fix: `hasStoredSession()` checks localStorage `wardrobe-auth-v1` synchronously; while that key exists and the session is still resolving, a centred pulsing icon splash renders instead of the landing page. New visitors still see the landing page immediately. Verified: new UI test (9/9), unit/DB 14/14, build; Playwright with the client chunk delayed 1s shows the splash for a stored session and the landing page directly for a fresh visitor. Committed to `claude/determined-gates-1m8dnr`; not yet on production (awaiting owner go-ahead to push `wardrobe-foundation`).
