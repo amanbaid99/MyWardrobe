@@ -11,11 +11,7 @@ import { ItemSheet } from "./ItemSheet";
 import { Sheet } from "./ui";
 import { applyTheme, loadTheme, type Theme } from "./theme";
 import type { AuthMode } from "./AuthDialog";
-import "@fontsource/dm-sans/latin-400.css";
-import "@fontsource/dm-sans/latin-500.css";
-import "@fontsource/dm-sans/latin-600.css";
-import "@fontsource/dm-sans/latin-700.css";
-import "@fontsource/libre-caslon-display/latin-400.css";
+import "@fontsource-variable/geist/wght.css";
 import "./style.css";
 
 const AuthDialog = lazy(() => import("./AuthDialog").then((m) => ({ default: m.AuthDialog })));

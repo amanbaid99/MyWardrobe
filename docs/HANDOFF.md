@@ -249,3 +249,7 @@ Next: owner approves migration, apply it, merge to `wardrobe-foundation` to depl
 ## App icon (5 December 2026)
 
 User asked for a better home-screen icon, sharing hanger-style references. New mark: cream hanger on espresso (#2a2420) with a soft warm glow, matching the app palette. Files in `public/`: `icon.svg` (rounded, favicon and in-app brand mark), `icon-192.png`/`icon-512.png` (rounded, purpose any), `icon-maskable-192.png`/`icon-maskable-512.png` (full bleed, hanger inside the 80% safe zone for Android masks), `apple-touch-icon.png` (180px, full bleed; iOS rounds it). Before this, iOS had no apple-touch-icon and saved a page screenshot instead. `index.html` now links the touch icon and iOS web-app meta tags; manifest colours match the December palette. Rendered with the bundled Chromium. Verified: build, 12/12 unit, 6/6 UI tests, icons served with 200 from a production preview. Phones cache home-screen icons: remove and re-add the shortcut after deploy to see the new one.
+
+## Font: Geist (5 December 2026)
+
+User asked to match the font of their other app (Geist via next/font, Latin only). Replaced DM Sans and Libre Caslon Display with `@fontsource-variable/geist` 5.3.0 (one variable file, weights 100 to 900, self-hosted, no Google request). Serif headings became Geist 600 with tight tracking. Geist Mono was not added because nothing here needs it. Verified: build, 12/12 unit, 6/6 UI tests; in a production preview the computed font is Geist and only `geist-latin-wght-normal.woff2` (about 29 kB) downloads.

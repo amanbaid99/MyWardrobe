@@ -1,4 +1,4 @@
-/* Wardrobe design system: warm neutrals, soft tiles, serif headings.
+/* Wardrobe design system: warm neutrals, soft tiles, Geist type.
    Phone: top bar + floating tab bar. Desktop (>= 900px): sidebar. */
 
 :root {
@@ -25,8 +25,8 @@
   --radius-lg: 28px;
   --shadow: 0 1px 2px rgb(38 34 30 / 5%), 0 8px 24px rgb(38 34 30 / 7%);
   --shadow-lg: 0 24px 60px rgb(38 34 30 / 20%);
-  --font: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --serif: "Libre Caslon Display", Georgia, "Times New Roman", serif;
+  /* Geist, matching the owner's other app. */
+  --font: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -98,8 +98,8 @@ h3 {
   font-weight: 400;
 }
 h1 {
-  font: 400 clamp(2rem, 1.6rem + 1.6vw, 2.75rem) / 1.1 var(--serif);
-  letter-spacing: -0.01em;
+  font: 600 clamp(1.9rem, 1.5rem + 1.5vw, 2.5rem) / 1.1 var(--font);
+  letter-spacing: -0.035em;
 }
 h2 {
   font: 600 1.05rem/1.3 var(--font);
@@ -322,8 +322,8 @@ legend {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font: 400 1.5rem/1 var(--serif);
-  letter-spacing: -0.01em;
+  font: 600 1.3rem/1 var(--font);
+  letter-spacing: -0.03em;
 }
 .brand::before {
   content: "";
@@ -438,7 +438,7 @@ main {
   }
   .sidebar .brand {
     padding: 0 10px 8px;
-    font-size: 1.75rem;
+    font-size: 1.45rem;
   }
   .sidebar nav {
     display: grid;
@@ -756,7 +756,8 @@ main {
   padding-right: 34px;
 }
 .perfume-name {
-  font: 400 1.3rem/1.2 var(--serif);
+  font: 600 1.15rem/1.25 var(--font);
+  letter-spacing: -0.02em;
 }
 .badge {
   justify-self: start;
@@ -1088,7 +1089,8 @@ main {
   padding: 18px 18px 8px 22px;
 }
 .sheet-head h2 {
-  font: 400 1.5rem/1.2 var(--serif);
+  font: 600 1.3rem/1.2 var(--font);
+  letter-spacing: -0.025em;
 }
 .sheet-body {
   padding: 8px 22px 22px;

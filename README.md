@@ -14,6 +14,7 @@ The app was deliberately rebuilt around a simpler idea: log a few **key pieces**
 - **Add a piece:** snap or upload a photo, and a server-side AI call (`api/capture.mjs`) suggests category, type, colour, pattern, occasion and name for **one** item. You review and save. The photo is resized in the browser, sent once and discarded. Manual entry is always available.
 - **Perfumes:** their own tab. Brand, type, bottle colour, original / inspired by / clone of (DNA), 1 to 5 stars, "how it feels on you", season and occasion.
 - **Outfits:** a flat-lay builder with Layer, Top + Bottom or One-piece, Shoes, Accessory and Scent slots. Pick pieces, lock them, and Shuffle the rest (occasion-aware, avoids two bold colours or two patterns). Saved looks are reusable.
+- **Type:** Geist (variable, self-hosted via `@fontsource-variable/geist`), the same typeface as the owner's other app. Browsers download only the Latin file for English text.
 - **Desktop:** sidebar layout with wider grids and a side-by-side outfit builder. **Phone:** floating tab bar with an add button.
 
 Saved looks, favourites and perfume notes need migration `20261205120000_wardrobe_outfits_and_perfume_notes.sql`. Until it is applied, the app detects this, keeps working, and explains which features are off.
