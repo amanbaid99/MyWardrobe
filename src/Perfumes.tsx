@@ -1,0 +1,117 @@
+import { useState } from "react";
+import { isActive, nice, type Item } from "./domain";
+import { Garment } from "./Garment";
+import { Icon } from "./Icon";
+import { ChipRow, FavouriteButton, Stars, tint } from "./ui";
+
+export function perfumeLineage(p: Item) {
+  if (!p.inspired_by) return "";
+  return p.is_clone ? `Clone of ${p.inspired_by}` : `Inspired by ${p.inspired_by}`;
+}
+
+export function Perfumes({
+  items,
+  notesEnabled,
+  onOpen,
+  onAdd,
+  onFavourite,
+}: {
+  items: Item[];
+  notesEnabled: boolean;
+  onOpen: (item: Item) => void;
+  onAdd: () => void;
+  onFavourite?: (item: Item) => void;
+}) {
+  const [filter, setFilter] = useState("all");
+  const all = items.filter((i) => i.category === "fragrance" && isActive(i));
+  const originals = all.filter((p) => !p.inspired_by);
+  const inspired = all.filter((p) => p.inspired_by);
+  const shown = (
+    filter === "favourites"
+      ? all.filter((p) => p.favourite)
+      : filter === "originals"
+        ? originals
+        : filter === "inspired"
+          ? inspired
+          : all
+  ).sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.display_name.localeCompare(b.display_name));
+
+  return (
+    <section className="page">
+      <header className="page-head">
+        <div>
+          <h1>Perfumes</h1>
+          <p className="muted">
+            {all.length} {all.length === 1 ? "bottle" : "bottles"}
+            {notesEnabled && inspired.length > 0 && ` · ${inspired.length} inspired by or cloned from another scent`}
+          </p>
+        </div>
+        <button className="primary" onClick={onAdd}>
+          <Icon name="plus" /> Add perfume
+        </button>
+      </header>
+      {!notesEnabled && (
+        <p className="notice">
+          Ratings, how a scent feels, and what it's inspired by turn on after a one-time database update.
+        </p>
+      )}
+      {all.length > 0 && notesEnabled && (
+        <ChipRow
+          label="Filter perfumes"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "All", count: all.length },
+            { value: "favourites", label: "Favourites", icon: "heart" },
+            { value: "originals", label: "Originals", count: originals.length },
+            { value: "inspired", label: "Clones & inspired", count: inspired.length },
+          ]}
+        />
+      )}
+      {all.length === 0 ? (
+        <div className="empty">
+          <Icon name="perfume" />
+          <h2>Your scent shelf is empty</h2>
+          <p className="muted">
+            Log each perfume with how it feels on you, and whether it's an original or a clone of another scent's DNA.
+          </p>
+          <button className="primary" onClick={onAdd}>
+            <Icon name="plus" /> Add a perfume
+          </button>
+        </div>
+      ) : shown.length === 0 ? (
+        <div className="empty small">
+          <p className="muted">Nothing here yet.</p>
+        </div>
+      ) : (
+        <div className="perfume-list">
+          {shown.map((p) => (
+            <article key={p.item_id} className="perfume" style={tint(p)}>
+              <button className="perfume-hit" onClick={() => onOpen(p)} aria-label={`Open ${p.display_name}`}>
+                <span className="perfume-art">
+                  <Garment item={p} />
+                </span>
+                <span className="perfume-text">
+                  <span className="tile-sub">
+                    {[p.brand, nice(p.subcategory)].filter(Boolean).join(" · ")}
+                  </span>
+                  <span className="perfume-name">{p.display_name}</span>
+                  {notesEnabled && <Stars value={p.rating} />}
+                  {perfumeLineage(p) && (
+                    <span className={p.is_clone ? "badge clone" : "badge"}>{perfumeLineage(p)}</span>
+                  )}
+                  {p.impression && <span className="impression">{p.impression}</span>}
+                  <span className="tags">
+                    {p.formality !== "unknown" && <span>{nice(p.formality)}</span>}
+                    {p.season && !["unknown", "all"].includes(p.season) && <span>{nice(p.season)}</span>}
+                  </span>
+                </span>
+              </button>
+              <FavouriteButton item={p} onToggle={onFavourite} />
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

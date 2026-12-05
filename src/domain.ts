@@ -2,12 +2,13 @@ export const categories = [
   "top",
   "bottom",
   "one_piece",
-  "shoes",
   "outerwear",
+  "shoes",
   "accessory",
   "fragrance",
 ] as const;
 export type Category = (typeof categories)[number];
+
 export type Item = {
   item_id: string;
   owner_user_id?: string;
@@ -21,121 +22,94 @@ export type Item = {
   notes: string;
   lifecycle_status: "active" | "archived";
   created_at: string;
+  season?: string;
   quantity?: number;
   usage_group?: string;
   sleeve_length?: string;
   condition?: string;
-  season?: string;
   material?: string;
   garment_length?: string;
   style_tags?: string;
+  // Added by the saved-outfits-and-perfume-notes migration.
+  favourite?: boolean;
+  brand?: string;
+  inspired_by?: string;
+  is_clone?: boolean;
+  rating?: number | null;
+  impression?: string;
 };
-export type Preferences = {
-  style: string;
-  fit: string;
-  climate: string;
-  preferred_colours: string;
-  avoided_colours: string;
-  budget: string;
+
+export type Outfit = {
+  outfit_id: string;
+  name: string;
+  item_ids: string[];
+  created_at: string;
 };
-export const emptyPreferences: Preferences = {
-  style: "",
-  fit: "",
-  climate: "",
-  preferred_colours: "",
-  avoided_colours: "",
-  budget: "",
-};
+
 export const labels: Record<Category, string> = {
   top: "Tops",
   bottom: "Bottoms",
-  one_piece: "One-pieces",
-  shoes: "Shoes",
+  one_piece: "Dresses & one-pieces",
   outerwear: "Layers",
+  shoes: "Shoes",
   accessory: "Accessories",
   fragrance: "Perfumes",
 };
-export const subtypes: Record<Category, string[]> = {
-  top: [
-    "t-shirt",
-    "shirt",
-    "polo",
-    "blouse",
-    "sweater",
-    "hoodie",
-    "kurta",
-    "vest",
-    "other",
-  ],
-  bottom: ["trousers", "jeans", "shorts", "skirt", "other"],
-  one_piece: ["dress", "jumpsuit", "other"],
-  shoes: [
-    "sneakers",
-    "loafers",
-    "boots",
-    "heels",
-    "sandals",
-    "flats",
-    "slippers",
-    "clogs",
-    "formal-shoes",
-    "other",
-  ],
-  outerwear: ["jacket", "blazer", "coat", "cardigan", "other"],
-  accessory: [
-    "belt",
-    "bag",
-    "scarf",
-    "hat",
-    "watch",
-    "socks",
-    "underwear",
-    "handkerchief",
-    "eyewear",
-    "other",
-  ],
-  fragrance: [
-    "perfume",
-    "eau-de-parfum",
-    "eau-de-toilette",
-    "cologne",
-    "body-mist",
-    "other",
-  ],
+export const singular: Record<Category, string> = {
+  top: "Top",
+  bottom: "Bottom",
+  one_piece: "One-piece",
+  outerwear: "Layer",
+  shoes: "Shoes",
+  accessory: "Accessory",
+  fragrance: "Perfume",
 };
+/** Clothing categories shown in the Closet. Perfumes have their own tab. */
+export const closetCategories = categories.filter((c) => c !== "fragrance");
+
+export const subtypes: Record<Category, string[]> = {
+  top: ["t-shirt", "shirt", "polo", "sweater", "hoodie", "kurta", "blouse", "vest"],
+  bottom: ["trousers", "jeans", "shorts", "skirt"],
+  one_piece: ["dress", "jumpsuit"],
+  outerwear: ["jacket", "blazer", "coat", "cardigan"],
+  shoes: ["sneakers", "loafers", "formal-shoes", "boots", "sandals", "heels", "flats", "slippers"],
+  accessory: ["watch", "belt", "bag", "eyewear", "hat", "scarf", "socks"],
+  fragrance: ["eau-de-parfum", "eau-de-toilette", "parfum", "extrait", "cologne", "body-mist", "attar"],
+};
+
 export const colours: Record<string, string> = {
-  cream: "#e6dcc9",
   white: "#faf9f4",
+  cream: "#e6dcc9",
+  beige: "#d3bd98",
+  light_grey: "#b6bab8",
+  grey: "#979b9a",
+  charcoal: "#555a59",
   black: "#303332",
   navy: "#343f56",
   blue: "#6386a3",
-  green: "#7b8867",
-  brown: "#927258",
-  grey: "#979b9a",
-  pink: "#d5a4a4",
-  red: "#ab534c",
-  yellow: "#d4b967",
-  purple: "#9683aa",
-  olive: "#80815b",
   light_blue: "#9bbbd4",
+  green: "#7b8867",
+  olive: "#80815b",
   sage: "#9ba88d",
-  charcoal: "#555a59",
-  beige: "#d3bd98",
+  brown: "#927258",
+  rust: "#a66245",
+  maroon: "#753e4c",
+  red: "#ab534c",
+  pink: "#d5a4a4",
+  lilac: "#b8a2ca",
+  purple: "#9683aa",
+  yellow: "#d4b967",
+  pale_yellow: "#eadc9a",
   gold: "#c5a344",
   silver: "#b8bfc5",
-  maroon: "#753e4c",
-  lilac: "#b8a2ca",
-  rust: "#a66245",
-  light_grey: "#b6bab8",
-  pale_yellow: "#eadc9a",
   multicolour: "#a59a8c",
   unknown: "#c5c2bc",
 };
+export const patterns = ["solid", "striped", "checked", "other"];
+export const occasions = ["casual", "smart", "formal"];
+export const seasons = ["all", "summer", "winter", "spring", "autumn"];
+
 export const blankItem: Item = {
-  quantity: 1,
-  usage_group: "unknown",
-  sleeve_length: "unknown",
-  condition: "unknown",
   item_id: "",
   display_name: "",
   category: "top",
@@ -148,493 +122,242 @@ export const blankItem: Item = {
   lifecycle_status: "active",
   created_at: "",
   season: "unknown",
-  material: "unknown",
-  garment_length: "unknown",
-  style_tags: "",
+  quantity: 1,
+  favourite: false,
+  brand: "",
+  inspired_by: "",
+  is_clone: false,
+  rating: null,
+  impression: "",
 };
-const clean = (s: string) => s.trim().toLowerCase();
-const words = (s: string) =>
-  clean(s)
-    .split(/[,\s;]+/)
-    .filter(Boolean);
-export function canonicalSubtype(value: string) {
-  const v = clean(value);
-  return (
-    {
-      "formal shirt": "shirt",
-      "casual shirt": "shirt",
-      "striped shirt": "shirt",
-      "polo shirt": "polo",
-      "light jacket": "jacket",
-      tee: "t-shirt",
-      tshirt: "t-shirt",
-      trainers: "sneakers",
-      "formal shoes": "formal-shoes",
-      crocs: "clogs",
-      "boxer shorts": "shorts",
-    }[v] || v
-  );
-}
-export function duplicates(items: Item[], candidate: Partial<Item>) {
-  return items.filter(
-    (i) =>
-      i.item_id !== candidate.item_id &&
-      i.lifecycle_status === "active" &&
-      i.category === candidate.category &&
-      canonicalSubtype(i.subcategory) ===
-        canonicalSubtype(candidate.subcategory || "") &&
-      i.primary_colour === candidate.primary_colour &&
-      (i.pattern === candidate.pattern ||
-        i.pattern === "unknown" ||
-        candidate.pattern === "unknown"),
-  );
-}
-export function mergeItem(existing: Item, incoming: Item): Item {
-  const merged = { ...existing };
-  for (const key of [
-    "pattern",
-    "fit",
-    "formality",
-    "season",
-    "material",
-    "garment_length",
-    "style_tags",
-    "usage_group",
-    "sleeve_length",
-    "condition",
-  ] as const) {
-    if (!merged[key] || merged[key] === "unknown")
-      (merged as unknown as Record<string, unknown>)[key] =
-        incoming[key] || merged[key];
-  }
-  merged.notes = [existing.notes, incoming.notes]
-    .filter((v, i, a) => v && a.indexOf(v) === i)
-    .join(" · ")
-    .slice(0, 1000);
-  return merged;
-}
-export type Feedback = {
-  recommendation_id: string;
-  item_ids: string[];
-  rating: number;
-  reason?: string;
-  signature?: string;
-};
-export type Look = {
-  items: Item[];
-  missing: string[];
-  signature: string;
-  rationale: string;
-  warnings: string[];
-  exhausted: boolean;
-  totalCandidates: number;
-};
-export type SuggestOptions = {
-  history?: string[];
-  preferences?: Preferences;
-  feedback?: Feedback[];
-  request?: string;
-};
-export const signature = (items: Item[]) =>
-  items
-    .map((i) => i.item_id)
-    .sort()
-    .join("|");
-export function suggest(
-  items: Item[],
-  occasion: string,
-  previous = "",
-  options: SuggestOptions = {},
-): Look {
-  const prefs = options.preferences || emptyPreferences,
-    feedback = options.feedback || [],
-    request = clean(options.request || "");
-  const avoided = words(prefs.avoided_colours),
-    preferred = words(prefs.preferred_colours),
-    style = words(prefs.style);
-  const excluded = [
-    ...request.matchAll(/(?:no|avoid|without)\s+([a-z-]+)/g),
-  ].map((m) => m[1]);
-  const active = items.filter((i) => i.lifecycle_status === "active");
-  const allowed = active.filter(
-    (i) =>
-      !avoided.includes(i.primary_colour) &&
-      !excluded.some((x) => x === i.subcategory || x === i.primary_colour) &&
-      (occasion === "formal"
-        ? i.formality === "formal"
-        : occasion === "smart"
-          ? ["smart", "formal"].includes(i.formality)
-          : true) &&
-      !(prefs.climate === "hot" && i.season === "winter") &&
-      !(prefs.climate === "cold" && i.season === "summer"),
-  );
-  const itemScore = (i: Item) =>
-    Number(i.formality === occasion) * 2 +
-    Number(preferred.includes(i.primary_colour)) * 3 +
-    Number(prefs.fit !== "" && i.fit === prefs.fit) * 2 +
-    style.filter((s) =>
-      `${i.style_tags || ""} ${i.notes}`.toLowerCase().includes(s),
-    ).length +
-    Number(
-      request.includes(i.subcategory) || request.includes(i.primary_colour),
-    ) *
-      2 +
-    feedback
-      .filter((f) => f.item_ids.includes(i.item_id))
-      .reduce((n, f) => n + f.rating * 0.2, 0);
-  const group = (c: Category) =>
-    allowed
-      .filter((i) => i.category === c)
-      .sort(
-        (a, b) =>
-          itemScore(b) - itemScore(a) || a.item_id.localeCompare(b.item_id),
-      )
-      .slice(0, 24);
-  const tops = group("top"),
-    bottoms = group("bottom"),
-    ones = group("one_piece"),
-    shoes = group("shoes");
-  const bases: Item[][] = [
-    ...tops.flatMap((t) => bottoms.map((b) => [t, b])),
-    ...ones.map((i) => [i]),
-  ];
-  const partial = bases.length
-    ? bases
-    : [[...tops.slice(0, 1), ...bottoms.slice(0, 1)]];
-  const layers = prefs.climate === "cold" ? group("outerwear").slice(0, 1) : [];
-  const candidates = partial.flatMap((base) =>
-    shoes.length
-      ? shoes.map((s) => [...base, s, ...layers])
-      : [[...base, ...layers]],
-  );
-  const missingFor = (look: Item[]) => {
-    const missing: string[] = [];
-    if (!look.some((i) => i.category === "one_piece")) {
-      if (!look.some((i) => i.category === "top")) missing.push("Top");
-      if (!look.some((i) => i.category === "bottom")) missing.push("Bottom");
-    }
-    if (!look.some((i) => i.category === "shoes")) missing.push("Shoes");
-    if (
-      prefs.climate === "cold" &&
-      !look.some((i) => i.category === "outerwear")
-    )
-      missing.push("Warm layer");
-    return missing;
-  };
-  const score = (look: Item[]) =>
-    look.reduce((n, i) => n + itemScore(i), 0) +
-    feedback
-      .filter((f) => [...f.item_ids].sort().join("|") === signature(look))
-      .reduce((n, f) => n + f.rating * 8, 0) +
-    Number(new Set(look.map((i) => i.primary_colour)).size <= 3);
-  candidates.sort(
-    (a, b) =>
-      missingFor(a).length - missingFor(b).length ||
-      score(b) - score(a) ||
-      signature(a).localeCompare(signature(b)),
-  );
-  const bestMissing = candidates.length ? missingFor(candidates[0]).length : 3;
-  const pool = candidates.filter((c) => missingFor(c).length === bestMissing);
-  const seen = new Set(options.history || (previous ? [previous] : []));
-  const fresh = pool.find((c) => !seen.has(signature(c)));
-  const chosen =
-    fresh || pool.find((c) => signature(c) !== previous) || pool[0] || [];
-  const warnings: string[] = [];
-  if (active.length > allowed.length)
-    warnings.push(
-      "Pieces that conflict with this occasion, avoided colours or known climate needs were left out.",
-    );
-  if (chosen.some((i) => i.formality === "unknown"))
-    warnings.push(
-      "Some pieces have unknown formality. Review their details before wearing this look.",
-    );
-  if (allowed.length > 0 && chosen.length === 0)
-    warnings.push(
-      "Add a top or one-piece, bottoms and shoes to start an outfit.",
-    );
-  const missing = missingFor(chosen);
-  const preferredCount = chosen.filter((i) =>
-    preferred.includes(i.primary_colour),
-  ).length;
-  const rationale = [
-    missing.length
-      ? "A partial look using suitable pieces you own."
-      : `A complete ${occasion} look using your active wardrobe.`,
-    preferredCount ? "Your preferred colours influenced the ranking." : "",
-    prefs.fit && chosen.some((i) => i.fit === prefs.fit)
-      ? "Your preferred fit was prioritised."
-      : "",
-    style.length ? "Style tags and notes were considered." : "",
-    feedback.length ? "Your past ratings influenced the order." : "",
-    prefs.climate === "cold" ? "A warm layer is included when available." : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+
+export function blankFor(category: Category): Item {
   return {
-    items: chosen,
-    missing,
-    signature: signature(chosen),
-    rationale,
-    warnings,
-    exhausted: !fresh && seen.size > 0,
-    totalCandidates: pool.length,
+    ...blankItem,
+    category,
+    subcategory: subtypes[category][0],
+    primary_colour: category === "fragrance" ? "gold" : "unknown",
   };
 }
-export function parseDescription(text: string): Partial<Item>[] {
-  return text
-    .split(/[\n;]/)
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .slice(0, 20)
-    .map((line) => {
-      const lower = clean(line);
-      let category: Category = "top",
-        subcategory = "other";
-      const aliases: [RegExp, Category, string][] = [
-        [/\bt[ -]?shirts?\b/, "top", "t-shirt"],
-        [/\bshirts?\b/, "top", "shirt"],
-        [/\bpolos?\b/, "top", "polo"],
-        [/\bblouses?\b/, "top", "blouse"],
-        [/\bsweaters?\b/, "top", "sweater"],
-        [/\bhoodies?\b/, "top", "hoodie"],
-        [/\bjeans?\b/, "bottom", "jeans"],
-        [/\bshorts\b/, "bottom", "shorts"],
-        [/\bskirts?\b/, "bottom", "skirt"],
-        [/\b(?:pants|trousers|chinos)\b/, "bottom", "trousers"],
-        [/\bdress(?:es)?\b/, "one_piece", "dress"],
-        [/\bjumpsuits?\b/, "one_piece", "jumpsuit"],
-        [/\bsneakers?\b/, "shoes", "sneakers"],
-        [/\bloafers?\b/, "shoes", "loafers"],
-        [/\bboots?\b/, "shoes", "boots"],
-        [/\bheels?\b/, "shoes", "heels"],
-        [/\bsandals?\b/, "shoes", "sandals"],
-        [/\bflats?\b/, "shoes", "flats"],
-        [/\bjackets?\b/, "outerwear", "jacket"],
-        [/\bblazers?\b/, "outerwear", "blazer"],
-        [/\bcoats?\b/, "outerwear", "coat"],
-        [/\bcardigans?\b/, "outerwear", "cardigan"],
-        [/\bbelts?\b/, "accessory", "belt"],
-        [/\b(?:bag|handbag)s?\b/, "accessory", "bag"],
-        [/\bscar(?:f|ves)\b/, "accessory", "scarf"],
-        [/\bhats?\b/, "accessory", "hat"],
-        [/\bwatches?\b/, "accessory", "watch"],
-      ];
-      for (const [re, c, s] of aliases)
-        if (re.test(lower)) {
-          category = c;
-          subcategory = s;
-          break;
-        }
-      const detected = Object.keys(colours).filter(
-        (c) => c !== "unknown" && new RegExp(`\\b${c}\\b`).test(lower),
-      );
-      const fit =
-        ["relaxed", "regular", "slim", "straight", "oversized"].find((f) =>
-          new RegExp(`\\b${f}\\b`).test(lower),
-        ) || "unknown";
-      const pattern =
-        ["striped", "checked", "solid"].find((p) =>
-          new RegExp(`\\b${p}\\b`).test(lower),
-        ) || "unknown";
-      const formality =
-        ["casual", "smart", "formal"].find((f) =>
-          new RegExp(`\\b${f}\\b`).test(lower),
-        ) || "unknown";
-      return {
-        ...blankItem,
-        display_name: line.slice(0, 100),
-        category,
-        subcategory,
-        primary_colour:
-          detected[0] || (lower.includes("gray") ? "grey" : "unknown"),
-        fit,
-        pattern,
-        formality,
-        notes: line.slice(0, 1000),
-      };
-    });
-}
-type SampleRow = [
-  string,
-  Category,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string?,
-  string?,
-];
-const sampleRows: SampleRow[] = [
-  [
-    "Oxford shirt",
-    "top",
-    "shirt",
-    "blue",
-    "solid",
-    "regular",
-    "smart",
-    "out",
-    "full",
-  ],
-  [
-    "Everyday tee",
-    "top",
-    "t-shirt",
-    "cream",
-    "solid",
-    "relaxed",
-    "casual",
-    "everyday",
-    "half",
-  ],
-  [
-    "Straight-leg denim",
-    "bottom",
-    "jeans",
-    "navy",
-    "solid",
-    "straight",
-    "casual",
-    "everyday",
-  ],
-  [
-    "Weekend chinos",
-    "bottom",
-    "trousers",
-    "brown",
-    "solid",
-    "straight",
-    "smart",
-    "out",
-  ],
-  [
-    "Court sneakers",
-    "shoes",
-    "sneakers",
-    "white",
-    "solid",
-    "regular",
-    "casual",
-    "everyday",
-  ],
-  [
-    "The linen layer",
-    "outerwear",
-    "jacket",
-    "green",
-    "solid",
-    "relaxed",
-    "casual",
-    "out",
-  ],
-  [
-    "Breton stripe tee",
-    "top",
-    "t-shirt",
-    "navy",
-    "striped",
-    "regular",
-    "casual",
-    "unknown",
-    "half",
-  ],
-  [
-    "Charcoal hoodie",
-    "top",
-    "hoodie",
-    "charcoal",
-    "solid",
-    "relaxed",
-    "casual",
-    "home",
-  ],
-  [
-    "Tan loafers",
-    "shoes",
-    "loafers",
-    "rust",
-    "solid",
-    "regular",
-    "smart",
-    "out",
-  ],
-  [
-    "Navy blazer",
-    "outerwear",
-    "blazer",
-    "navy",
-    "solid",
-    "slim",
-    "formal",
-    "out",
-  ],
-  [
-    "Grey tailored trousers",
-    "bottom",
-    "trousers",
-    "grey",
-    "solid",
-    "slim",
-    "formal",
-    "out",
-  ],
-  [
-    "White formal shirt",
-    "top",
-    "shirt",
-    "white",
-    "solid",
-    "slim",
-    "formal",
-    "out",
-    "full",
-  ],
-  [
-    "Black oxfords",
-    "shoes",
-    "formal-shoes",
-    "black",
-    "solid",
-    "regular",
-    "formal",
-    "out",
-  ],
-  [
-    "Leather belt",
-    "accessory",
-    "belt",
-    "brown",
-    "solid",
-    "regular",
-    "smart",
-    "unknown",
-  ],
-];
-/** Full sample-mode wardrobe. */
-export const demoWardrobe: Item[] = sampleRows.map((a, n) => ({
-  ...blankItem,
-  item_id: `sample-${n}`,
-  display_name: a[0],
-  category: a[1],
-  subcategory: a[2],
-  primary_colour: a[3],
-  pattern: a[4],
-  fit: a[5],
-  formality: a[6],
-  usage_group: a[7] || "unknown",
-  sleeve_length: a[8] || "unknown",
-  condition: "good",
-  lifecycle_status: "active",
-  created_at: new Date(2026, 10, 11).toISOString(),
-  season: "all",
-}));
-/** Core six-piece fixture used by tests and the landing page. */
-export const samples: Item[] = demoWardrobe.slice(0, 6);
+
 /** Human-friendly label for stored option values ("formal-shoes" -> "Formal shoes"). */
 export function nice(value?: string) {
   if (!value) return "";
   if (value === "t-shirt") return "T-shirt";
+  if (value === "unknown") return "Not sure";
   const text = value.replace(/[_-]+/g, " ").trim();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** Default name such as "Navy striped shirt" when the user does not type one. */
+export function suggestedName(item: Pick<Item, "primary_colour" | "pattern" | "subcategory" | "category" | "brand">) {
+  if (item.category === "fragrance")
+    return [item.brand, nice(item.subcategory)].filter(Boolean).join(" ") || "Perfume";
+  const colour = item.primary_colour !== "unknown" ? nice(item.primary_colour) : "";
+  const pattern = ["striped", "checked"].includes(item.pattern) ? item.pattern : "";
+  const words = [colour, pattern, nice(item.subcategory).toLowerCase()].filter(Boolean);
+  const text = words.join(" ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/* ---------- AI suggestions ---------- */
+
+const oneOf = (value: unknown, allowed: string[], fallback: string) =>
+  typeof value === "string" && allowed.includes(value.toLowerCase()) ? value.toLowerCase() : fallback;
+const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+/** Turns untrusted model output into a draft the user reviews before saving. */
+export function draftFromSuggestion(raw: Record<string, unknown>): Item {
+  const category = oneOf(raw.category, [...categories], "top") as Category;
+  const base = blankFor(category);
+  const subtype = text(raw.subcategory, 60).toLowerCase();
+  return {
+    ...base,
+    display_name: text(raw.display_name, 100),
+    subcategory: subtypes[category].includes(subtype) ? subtype : subtype || base.subcategory,
+    primary_colour: oneOf(raw.primary_colour, Object.keys(colours), base.primary_colour),
+    pattern: category === "fragrance" ? "unknown" : oneOf(raw.pattern, patterns, "unknown"),
+    formality: oneOf(raw.formality, occasions, "unknown"),
+    brand: text(raw.brand, 60),
+    inspired_by: category === "fragrance" ? text(raw.inspired_by, 120) : "",
+    is_clone: category === "fragrance" && raw.is_clone === true,
+  };
+}
+
+export const isActive = (i: Item) => i.lifecycle_status === "active";
+
+/* ---------- Outfits ---------- */
+
+export const slots = ["outerwear", "top", "one_piece", "bottom", "shoes", "accessory", "fragrance"] as const;
+export type Slot = (typeof slots)[number];
+export type Picks = Partial<Record<Slot, string>>;
+export const slotLabels: Record<Slot, string> = {
+  outerwear: "Layer",
+  top: "Top",
+  one_piece: "One-piece",
+  bottom: "Bottom",
+  shoes: "Shoes",
+  accessory: "Accessory",
+  fragrance: "Scent",
+};
+
+const neutrals = new Set([
+  "white", "cream", "beige", "light_grey", "grey", "charcoal", "black", "navy", "brown", "unknown",
+]);
+
+/** Simple, explainable checks: at most one bold colour and one pattern among clothes. */
+export function clashes(items: Item[]) {
+  const clothes = items.filter((i) => ["top", "bottom", "one_piece", "outerwear"].includes(i.category));
+  const bold = new Set(clothes.filter((i) => !neutrals.has(i.primary_colour)).map((i) => i.primary_colour));
+  const patterned = clothes.filter((i) => ["striped", "checked", "other"].includes(i.pattern));
+  const notes: string[] = [];
+  if (bold.size > 1) notes.push("More than one bold colour");
+  if (patterned.length > 1) notes.push("More than one pattern");
+  return notes;
+}
+
+const fitsOccasion = (i: Item, occasion: string) =>
+  occasion === "any" ||
+  i.formality === occasion ||
+  i.formality === "unknown" ||
+  i.category === "fragrance" ||
+  i.category === "accessory";
+
+/**
+ * Fills the unlocked slots with a random combination from the closet that suits
+ * the occasion and avoids clashes where possible. Locked picks are kept.
+ */
+export function shuffleOutfit(
+  items: Item[],
+  occasion: string,
+  locked: Picks = {},
+  random: () => number = Math.random,
+): Picks {
+  const pool = items.filter((i) => isActive(i) && fitsOccasion(i, occasion));
+  const of = (c: Slot) => pool.filter((i) => i.category === c);
+  const pick = (list: Item[]) => list[Math.floor(random() * list.length)];
+  const byId = new Map(items.map((i) => [i.item_id, i]));
+  let best: Picks = { ...locked };
+  let bestScore = Infinity;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const next: Picks = { ...locked };
+    const useOnePiece = locked.one_piece
+      ? true
+      : locked.top || locked.bottom
+        ? false
+        : of("one_piece").length > 0 && (of("top").length === 0 || random() < 0.25);
+    if (useOnePiece) {
+      next.one_piece ??= pick(of("one_piece"))?.item_id;
+      delete next.top;
+      delete next.bottom;
+    } else {
+      next.top ??= pick(of("top"))?.item_id;
+      next.bottom ??= pick(of("bottom"))?.item_id;
+      delete next.one_piece;
+    }
+    next.shoes ??= pick(of("shoes"))?.item_id;
+    if (!("outerwear" in locked) && random() < 0.4) next.outerwear = pick(of("outerwear"))?.item_id;
+    if (!("accessory" in locked) && random() < 0.5) next.accessory = pick(of("accessory"))?.item_id;
+    if (!("fragrance" in locked)) next.fragrance = pick(of("fragrance"))?.item_id;
+    for (const k of slots) if (!next[k]) delete next[k];
+    const chosen = Object.values(next).map((id) => byId.get(id!)).filter(Boolean) as Item[];
+    const score = clashes(chosen).length;
+    if (score < bestScore) {
+      best = next;
+      bestScore = score;
+      if (score === 0) break;
+    }
+  }
+  return best;
+}
+
+export function picksFromIds(items: Item[], ids: string[]): Picks {
+  const picks: Picks = {};
+  for (const id of ids) {
+    const item = items.find((i) => i.item_id === id);
+    if (item && !picks[item.category as Slot]) picks[item.category as Slot] = id;
+  }
+  return picks;
+}
+
+export function outfitItems(items: Item[], ids: string[]) {
+  return slots
+    .map((s) => items.find((i) => ids.includes(i.item_id) && i.category === s))
+    .filter(Boolean) as Item[];
+}
+
+/* ---------- Sample wardrobe (clearly labelled, memory only) ---------- */
+
+type SampleRow = [string, Category, string, string, string, string, Partial<Item>?];
+const sampleRows: SampleRow[] = [
+  ["Oxford shirt", "top", "shirt", "light_blue", "solid", "smart", { favourite: true }],
+  ["White tee", "top", "t-shirt", "white", "solid", "casual"],
+  ["Breton stripe tee", "top", "t-shirt", "navy", "striped", "casual"],
+  ["Cream knit sweater", "top", "sweater", "cream", "solid", "smart"],
+  ["Dark denim jeans", "bottom", "jeans", "navy", "solid", "casual", { favourite: true }],
+  ["Charcoal trousers", "bottom", "trousers", "charcoal", "solid", "formal"],
+  ["Beige chinos", "bottom", "trousers", "beige", "solid", "smart"],
+  ["Navy blazer", "outerwear", "blazer", "navy", "solid", "formal"],
+  ["Olive field jacket", "outerwear", "jacket", "olive", "solid", "casual"],
+  ["White sneakers", "shoes", "sneakers", "white", "solid", "casual"],
+  ["Brown loafers", "shoes", "loafers", "brown", "solid", "smart"],
+  ["Black oxfords", "shoes", "formal-shoes", "black", "solid", "formal"],
+  ["Steel watch", "accessory", "watch", "silver", "solid", "smart"],
+  ["Leather belt", "accessory", "belt", "brown", "solid", "smart"],
+  [
+    "Club de Nuit Intense Man",
+    "fragrance",
+    "eau-de-toilette",
+    "black",
+    "solid",
+    "smart",
+    {
+      brand: "Armaf",
+      inspired_by: "Creed Aventus",
+      is_clone: true,
+      rating: 4,
+      impression: "Smoky pineapple opening, very loud for the first hour. Great value for evenings.",
+      favourite: true,
+    },
+  ],
+  [
+    "Bleu de Chanel",
+    "fragrance",
+    "eau-de-parfum",
+    "navy",
+    "solid",
+    "formal",
+    {
+      brand: "Chanel",
+      rating: 5,
+      impression: "Clean, woody, works everywhere. My safe office pick.",
+    },
+  ],
+];
+export const demoWardrobe: Item[] = sampleRows.map(([name, category, sub, colour, pattern, formality, extra], n) => ({
+  ...blankItem,
+  item_id: `sample-${n}`,
+  display_name: name,
+  category,
+  subcategory: sub,
+  primary_colour: colour,
+  pattern,
+  formality,
+  season: "all",
+  created_at: new Date(2026, 11, 1, 12, n).toISOString(),
+  ...extra,
+}));
+export const demoOutfits: Outfit[] = [
+  {
+    outfit_id: "sample-outfit-0",
+    name: "Weekend easy",
+    item_ids: ["sample-2", "sample-4", "sample-9", "sample-8"],
+    created_at: new Date(2026, 11, 2).toISOString(),
+  },
+  {
+    outfit_id: "sample-outfit-1",
+    name: "Big meeting",
+    item_ids: ["sample-0", "sample-5", "sample-7", "sample-11", "sample-15"],
+    created_at: new Date(2026, 11, 3).toISOString(),
+  },
+];

@@ -1,6 +1,6 @@
 # Agent handoff — Wardrobe
 
-Last updated: 11 November 2026. Read this and README before continuing. Update both after meaningful work. Never store credentials, user tokens, private finance data or garment photos here.
+Last updated: 5 December 2026. **Read the "December reset" section at the end first; it supersedes earlier UI scope.** Read this and README before continuing. Update both after meaningful work. Never store credentials, user tokens, private finance data or garment photos here.
 
 ## User intent and decisions
 
@@ -231,3 +231,17 @@ Filters: occasion bar (All / Casual / Smart / Formal / Not set when present) wit
 UI: occasion tag on every card, "Style a formal/smart/casual look" button follows the active occasion into the Outfits page, outfit occasion chips show how many pieces qualify, archive/restore from the detail sheet with an Undo toast, "/" focuses search on desktop, compact mobile nudge, sample banner hidden on phones (header pill remains), full-width filter and add sheets on phones.
 
 Verification: `npm run build` passes with no chunk warning; `npm test` 32/32 (7 new filter tests); `npm run test:ui` 24/24 (new tests for occasion + colour filtering and archive undo; assign-details test now awaits the lazy dialog). Sample-mode screenshots at 390px and 1366px, light and dark. Still not verified: signed-in production flows, live AI capture, device install, and the production deploy itself (the executor's proxy blocks vercel.app).
+
+## December reset (5 December 2026)
+
+User asked to step back, forget the heavy AI features and build a basic digital wardrobe: take a photo, let AI fill in details, keep only the details (never the photo), show a clean illustration, log a few key pieces, build and save outfit ideas. Mid-task they added: design references (soft neutral tiles, pill filters, floating tab bar, flat-lay outfit cards), desktop support, and a perfume journal (how it feels, what it is inspired by, whether it is a clone of another scent's DNA). The user prefers no em dashes in written content.
+
+Decisions: kept sign-in, Supabase project, existing items table and data, `Garment.tsx` illustrations and the OpenRouter endpoint (simplified to one photo, one item). Removed ~20 files of extra scope (bulk import, assignments, filters, preferences, ratings, privacy page). Perfumes moved to their own tab. Outfit shuffle is rule-based (occasion, at most one bold colour, at most one pattern), no AI.
+
+Database: new migration `supabase/migrations/20261205120000_wardrobe_outfits_and_perfume_notes.sql` adds item columns (favourite, brand, inspired_by, is_clone, rating, impression), `wardrobe.outfits` with RLS, `wardrobe_list_outfits/save_outfit/delete_outfit` RPCs, and replaces `wardrobe_save_item` and `wardrobe_clear_data` (Wardrobe-only). **Not applied to production. Needs the owner's explicit approval.** No tracker/Auth changes, no enrollment. The client detects the missing RPC (PGRST202) and disables saved looks, favourites and perfume notes with an explanation, so the current production database keeps working.
+
+Verification: `npm run build` passes; `npm test` 12/12 (domain rules, AI sanitiser, auth, both PGlite database tests including the new migration); `npm run test:ui` 6/6 (sample closet, manual add, perfume journal, outfit builder save, live account without migration, mocked photo capture never sending the photo to the database). Sample-mode screenshots at 390px and 1440px, light and dark, no console errors. Not verified: signed-in production flows, live AI capture, the migration on production, device install.
+
+Release: committed to branch `claude/determined-gates-1m8dnr` only. Not merged to `wardrobe-foundation`, so production is unchanged until the owner approves.
+
+Next: owner approves migration, apply it, merge to `wardrobe-foundation` to deploy, then test signed in on a phone.

@@ -21,7 +21,8 @@ test("Wardrobe migration and RLS enforce ownership, membership and CRUD", async 
         (n) =>
           n.includes("wardrobe_usability_and_feedback") ||
           n.includes("wardrobe_capture_quota") ||
-          n.includes("wardrobe_quantities_and_fragrance"),
+          n.includes("wardrobe_quantities_and_fragrance") ||
+          n.includes("wardrobe_outfits_and_perfume_notes"),
       )
       .sort())
       await db.exec(
@@ -214,6 +215,147 @@ test("Wardrobe migration and RLS enforce ownership, membership and CRUD", async 
     await db.exec("reset role; set role anon;");
     await assert.rejects(
       db.query("select public.wardrobe_bootstrap()"),
+      /permission denied/i,
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test("Saved outfits and perfume notes stay private to their owner", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(
+      `create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated; insert into auth.users values ('${alice}'),('${bob}'),('${outsider}');`,
+    );
+    await db.exec(
+      await readFile(new URL("../docs/schema.sql", import.meta.url), "utf8"),
+    );
+    for (const name of (
+      await readdir(new URL("../supabase/migrations/", import.meta.url))
+    )
+      .filter((n) => !n.includes("wardrobe_foundation"))
+      .sort())
+      await db.exec(
+        await readFile(
+          new URL("../supabase/migrations/" + name, import.meta.url),
+          "utf8",
+        ),
+      );
+    assert.equal(
+      (await db.query("select count(*)::int as n from wardrobe.memberships"))
+        .rows[0].n,
+      0,
+      "migration must never enroll users automatically",
+    );
+    await db.exec(
+      `insert into wardrobe.memberships(user_id) values('${alice}'),('${bob}'); set role authenticated; set request.jwt.claim.sub='${alice}';`,
+    );
+    const save = async (payload) =>
+      (
+        await db.query("select public.wardrobe_save_item($1) as item", [
+          JSON.stringify(payload),
+        ])
+      ).rows[0].item;
+    const base = {
+      category: "top",
+      subcategory: "shirt",
+      primary_colour: "white",
+      pattern: "solid",
+      fit: "unknown",
+      formality: "smart",
+      notes: "",
+      lifecycle_status: "active",
+    };
+    const shirt = await save({ ...base, display_name: "White shirt" });
+    assert.equal(shirt.favourite, false);
+    assert.equal(shirt.rating, null);
+    const perfume = await save({
+      ...base,
+      display_name: "Club de Nuit",
+      category: "fragrance",
+      subcategory: "eau-de-toilette",
+      primary_colour: "black",
+      pattern: "unknown",
+      brand: "Armaf",
+      inspired_by: "Creed Aventus",
+      is_clone: true,
+      rating: 4,
+      impression: "Smoky and loud",
+      favourite: true,
+    });
+    assert.equal(perfume.brand, "Armaf");
+    assert.equal(perfume.inspired_by, "Creed Aventus");
+    assert.equal(perfume.is_clone, true);
+    assert.equal(perfume.rating, 4);
+    assert.equal(perfume.favourite, true);
+    // Older clients that omit the new fields keep existing values.
+    const edited = await save({
+      ...base,
+      item_id: perfume.item_id,
+      display_name: "Club de Nuit Intense",
+      category: "fragrance",
+      subcategory: "eau-de-toilette",
+      primary_colour: "black",
+      pattern: "unknown",
+    });
+    assert.equal(edited.inspired_by, "Creed Aventus");
+    assert.equal(edited.rating, 4);
+    const cleared = await save({ ...edited, rating: null });
+    assert.equal(cleared.rating, null, "rating can be cleared");
+    await assert.rejects(save({ ...edited, rating: 9 }), /check/i);
+
+    const outfit = (
+      await db.query(
+        "select public.wardrobe_save_outfit('Office',$1) as o",
+        [[shirt.item_id, perfume.item_id]],
+      )
+    ).rows[0].o;
+    assert.equal(outfit.name, "Office");
+    const list = async () =>
+      (await db.query("select public.wardrobe_list_outfits() as l")).rows[0].l;
+    assert.equal((await list()).length, 1);
+    await assert.rejects(
+      db.query("select public.wardrobe_save_outfit('Twice',$1)", [
+        [shirt.item_id, shirt.item_id],
+      ]),
+      /repeated/i,
+    );
+
+    await db.exec(`set request.jwt.claim.sub='${bob}';`);
+    assert.equal((await list()).length, 0, "other user cannot see outfits");
+    await assert.rejects(
+      db.query("select public.wardrobe_save_outfit('Stolen',$1)", [
+        [shirt.item_id],
+      ]),
+      /in your wardrobe/i,
+    );
+    await db.query("select public.wardrobe_delete_outfit($1)", [
+      outfit.outfit_id,
+    ]);
+    await db.exec(`set request.jwt.claim.sub='${alice}';`);
+    assert.equal((await list()).length, 1, "other user cannot delete outfits");
+
+    await db.exec(`set request.jwt.claim.sub='${outsider}';`);
+    await assert.rejects(
+      db.query("select public.wardrobe_save_outfit('No access',$1)", [
+        [shirt.item_id],
+      ]),
+      /in your wardrobe|row-level security/i,
+    );
+    await db.exec(`set request.jwt.claim.sub='${alice}';`);
+    await db.query("select public.wardrobe_delete_outfit($1)", [
+      outfit.outfit_id,
+    ]);
+    assert.equal((await list()).length, 0);
+    await db.query("select public.wardrobe_save_outfit('Again',$1)", [
+      [shirt.item_id],
+    ]);
+    await db.query("select public.wardrobe_clear_data()");
+    assert.equal((await list()).length, 0, "clear removes outfits");
+    await db.exec("reset role; set role anon;");
+    await assert.rejects(
+      db.query("select public.wardrobe_list_outfits()"),
       /permission denied/i,
     );
   } finally {

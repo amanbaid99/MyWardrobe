@@ -1,324 +1,150 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { App } from "./main";
-import { OutfitStudio } from "./OutfitStudio";
-import { EmailSignIn } from "./EmailSignIn";
-import { emptyPreferences, samples } from "./domain";
-const api = vi.hoisted(() => ({
-  rpc: vi.fn(),
-  session: vi.fn(),
-  otp: vi.fn(),
-  verify: vi.fn(),
-}));
+
+const api = vi.hoisted(() => ({ rpc: vi.fn(), session: vi.fn() }));
 vi.mock("./client", () => ({
   supabase: {
     rpc: api.rpc,
     auth: {
       getSession: api.session,
-      onAuthStateChange: () => ({
-        data: { subscription: { unsubscribe() {} } },
-      }),
-      signInWithOtp: api.otp,
-      verifyOtp: api.verify,
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      signOut: vi.fn(async () => ({ error: null })),
     },
   },
 }));
+
+const liveSession = { data: { session: { user: { id: "u1", email: "me@example.com" }, access_token: "t" } }, error: null };
+const shirt = {
+  item_id: "i1",
+  display_name: "Blue oxford",
+  category: "top",
+  subcategory: "shirt",
+  primary_colour: "blue",
+  pattern: "solid",
+  fit: "unknown",
+  formality: "smart",
+  notes: "",
+  lifecycle_status: "active",
+  created_at: "2026-12-01T00:00:00Z",
+};
+
 beforeEach(() => {
   api.session.mockResolvedValue({ data: { session: null }, error: null });
-  api.rpc.mockResolvedValue({
-    data: {
-      access: true,
-      items: [],
-      feedback: [],
-      preferences: emptyPreferences,
-    },
-    error: null,
-  });
-  api.otp.mockResolvedValue({ error: null });
+  api.rpc.mockReset();
 });
-test("sample wardrobe uses distinct empty-category state and exposes selected filter", async () => {
+
+async function openSample() {
   render(<App />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Explore a sample wardrobe" }),
-  );
-  await screen.findByRole("heading", { name: /My wardrobe/ });
-  const filter = screen.getByRole("button", { name: /^One-pieces/ });
-  fireEvent.click(filter);
-  expect(filter.getAttribute("aria-pressed")).toBe("true");
-  expect(
-    screen.getByRole("heading", { name: "No one-pieces yet" }),
-  ).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Explore a sample wardrobe" }));
+  await screen.findByRole("heading", { name: "Closet" });
+}
+
+test("sample closet groups pieces and filters favourites", async () => {
+  await openSample();
+  expect(screen.getByRole("heading", { name: "Tops" })).toBeTruthy();
+  fireEvent.click(within(screen.getByRole("group", { name: "Filter closet" })).getByRole("button", { name: /Favourites/ }));
+  expect(screen.getByRole("button", { name: "Open Oxford shirt" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Open White tee" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Remove Oxford shirt from favourites" }));
+  expect(screen.queryByRole("button", { name: "Open Oxford shirt" })).toBeNull();
 });
-test("failed bootstrap shows retry instead of claiming the account needs an invitation", async () => {
-  api.session.mockResolvedValue({
-    data: { session: { user: { id: "test-user" } } },
-    error: null,
-  });
-  api.rpc.mockResolvedValue({
-    data: null,
-    error: { message: "Network unavailable" },
-  });
-  render(<App />);
-  expect(
-    await screen.findByRole("heading", {
-      name: "We couldn’t load your wardrobe.",
-    }),
-  ).toBeTruthy();
-  expect(screen.queryByText(/access hasn’t been enabled/)).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  await waitFor(() => expect(api.rpc).toHaveBeenCalledTimes(2));
-});
-test("the outfit is a single coordinated canvas with clickable pieces, not a card grid", async () => {
-  const record = vi.fn().mockResolvedValue("rec");
-  const edit = vi.fn();
-  render(
-    <OutfitStudio
-      items={samples}
-      preferences={emptyPreferences}
-      feedback={[]}
-      onRecord={record}
-      onRate={vi.fn()}
-      onEdit={edit}
-    />,
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Style a look" }));
-  const canvas = await screen.findByLabelText(
-    "Coordinated outfit arranged from top to shoes",
-  );
-  expect(canvas.className).toBe("outfit-flatlay");
-  expect(canvas.querySelectorAll("button.outfit-piece").length).toBe(3);
-  fireEvent.click(canvas.querySelector("button")!);
-  expect(edit).toHaveBeenCalled();
-  expect(record).toHaveBeenCalledTimes(1);
-});
-test("OTP resend displays and enforces the cooldown immediately after requesting a code", async () => {
-  render(
-    <EmailSignIn
-      onSignedIn={vi.fn()}
-      onPassword={vi.fn()}
-      onCreateAccount={vi.fn()}
-    />,
-  );
-  fireEvent.change(screen.getByRole("textbox", { name: "Email address" }), {
-    target: { value: "person@example.com" },
-  });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Email me a sign-in code" }),
-  );
-  const resend = await screen.findByRole("button", { name: /Resend in 60s/ });
-  expect((resend as HTMLButtonElement).disabled).toBe(true);
-  expect(api.otp).toHaveBeenCalledTimes(1);
-});
-test("edited garment needs discard confirmation and retains the draft when declined", async () => {
-  render(<App />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Explore a sample wardrobe" }),
-  );
-  await screen.findByRole("heading", { name: /My wardrobe/ });
+
+test("adding a piece by hand suggests a name and shows it in the closet", async () => {
+  await openSample();
   fireEvent.click(screen.getByRole("button", { name: "Add a piece" }));
-  fireEvent.click(screen.getByRole("button", { name: /Add manually/ }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Piece name" }), {
-    target: { value: "Unsaved favourite" },
-  });
-  vi.mocked(window.confirm).mockReturnValueOnce(false);
-  fireEvent.click(screen.getByRole("button", { name: "Close item editor" }));
-  expect(
-    (screen.getByRole("textbox", { name: "Piece name" }) as HTMLInputElement)
-      .value,
-  ).toBe("Unsaved favourite");
+  expect(screen.getByRole("button", { name: /Snap or upload a photo/ }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  const form = screen.getByRole("dialog", { name: "Add a piece" });
+  fireEvent.click(within(within(form).getAllByRole("group", { name: "Type" }).at(-1)!).getByRole("button", { name: "Polo" }));
+  fireEvent.click(within(form).getByRole("button", { name: "Olive" }));
+  fireEvent.click(within(within(form).getAllByRole("group", { name: "Pattern" }).at(-1)!).getByRole("button", { name: "Striped" }));
+  expect((within(form).getByLabelText("Name") as HTMLInputElement).placeholder).toBe("Olive striped polo");
+  fireEvent.click(screen.getByRole("button", { name: "Save to wardrobe" }));
+  expect(await screen.findByRole("button", { name: "Open Olive striped polo" })).toBeTruthy();
 });
-test("AI capture requires consent and explicit selection before any garment is saved", async () => {
-  const { BulkImport } = await import("./BulkImport");
-  api.session.mockResolvedValue({
-    data: { session: { access_token: "test-token" } },
-    error: null,
-  });
-  const save = vi
-    .fn()
-    .mockImplementation(async (item) => ({ ...item, item_id: "saved" }));
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        items: [
-          {
-            display_name: "Blue shirt",
-            category: "top",
-            subcategory: "shirt",
-            primary_colour: "blue",
-          },
-        ],
-      }),
+
+test("perfume journal records lineage, rating and how it feels", async () => {
+  await openSample();
+  fireEvent.click(screen.getAllByRole("button", { name: /Perfumes/ })[0]);
+  await screen.findByRole("heading", { name: "Perfumes" });
+  expect(screen.getByText("Clone of Creed Aventus")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Add perfume" }));
+  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  const form = screen.getByRole("dialog", { name: "Add a perfume" });
+  fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Khamrah" } });
+  fireEvent.change(within(form).getByLabelText("Brand or house"), { target: { value: "Lattafa" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Inspired by" }));
+  fireEvent.change(within(form).getByLabelText("Inspired by"), { target: { value: "Kilian Angels' Share" } });
+  fireEvent.click(within(form).getByRole("button", { name: "4 stars" }));
+  fireEvent.change(within(form).getByLabelText("How it feels on you"), { target: { value: "Boozy cinnamon, cosy." } });
+  fireEvent.click(screen.getByRole("button", { name: "Save to wardrobe" }));
+  expect(await screen.findByText("Inspired by Kilian Angels' Share")).toBeTruthy();
+  expect(screen.getByText("Boozy cinnamon, cosy.")).toBeTruthy();
+  expect(screen.getAllByLabelText("4 out of 5").length).toBeGreaterThan(0);
+});
+
+test("outfit builder suggests, locks and saves a look", async () => {
+  await openSample();
+  fireEvent.click(screen.getAllByRole("button", { name: /Outfits/ })[0]);
+  await screen.findByRole("heading", { name: "Outfits" });
+  expect(screen.getByRole("button", { name: "Open Weekend easy" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Choose top" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "Choose top" })).getByRole("button", { name: /White tee/ }));
+  expect(screen.getByRole("button", { name: "Unlock top" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /Suggest an outfit|Shuffle/ }));
+  expect(screen.getByRole("button", { name: "Top: White tee. Change" })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Outfit name"), { target: { value: "Coffee run" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save look" }));
+  expect(await screen.findByRole("button", { name: "Open Coffee run" })).toBeTruthy();
+});
+
+test("live account without the database update keeps working and explains what is off", async () => {
+  api.session.mockResolvedValue(liveSession);
+  api.rpc.mockImplementation(async (name: string) =>
+    name === "wardrobe_bootstrap"
+      ? { data: { access: true, items: [shirt] }, error: null }
+      : { data: null, error: { code: "PGRST202", message: "Could not find the function" } },
+  );
+  render(<App />);
+  expect(await screen.findByRole("button", { name: "Open Blue oxford" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /to favourites/ })).toBeNull();
+  fireEvent.click(screen.getAllByRole("button", { name: /Perfumes/ })[0]);
+  expect(await screen.findByText(/turn on after a one-time database update/)).toBeTruthy();
+});
+
+test("photo capture fills the form from AI and never stores the photo", async () => {
+  api.session.mockResolvedValue(liveSession);
+  api.rpc.mockImplementation(async (name: string, args: { payload?: Record<string, unknown> }) =>
+    name === "wardrobe_bootstrap"
+      ? { data: { access: true, items: [] }, error: null }
+      : name === "wardrobe_list_outfits"
+        ? { data: [], error: null }
+        : { data: { ...args.payload, item_id: "new-1", created_at: "2026-12-05T00:00:00Z" }, error: null },
+  );
+  vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 3000, height: 2000, close() {} })));
+  HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage() {} })) as never;
+  HTMLCanvasElement.prototype.toDataURL = vi.fn(() => "data:image/jpeg;base64,/9j/AA==");
+  const fetchMock = vi.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      item: { category: "bottom", subcategory: "jeans", primary_colour: "navy", pattern: "solid", formality: "casual", display_name: "Dark jeans" },
     }),
-  );
-  render(<BulkImport items={samples} onSave={save} onClose={vi.fn()} />);
-  fireEvent.change(
-    screen.getByRole("textbox", { name: "Describe your clothes" }),
-    { target: { value: "a blue shirt" } },
-  );
-  expect(
-    (
-      screen.getByRole("button", {
-        name: "Analyse and review garments",
-      }) as HTMLButtonElement
-    ).disabled,
-  ).toBe(true);
-  fireEvent.click(screen.getByRole("checkbox", { name: /I agree to send/ }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Analyse and review garments" }),
-  );
-  await screen.findByDisplayValue("Blue shirt");
-  expect(save).not.toHaveBeenCalled();
-  const selected = screen.getByRole("checkbox", {
-    name: "Select row 1",
-  }) as HTMLInputElement;
-  expect(selected.checked).toBe(false);
-  fireEvent.click(selected);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save 1 confirmed pieces" }),
-  );
-  await screen.findByText("Saved");
-  expect(save).toHaveBeenCalledTimes(1);
-  vi.unstubAllGlobals();
-});
-test("garment cards open read-only details before editing", async () => {
+  }));
+  vi.stubGlobal("fetch", fetchMock);
   render(<App />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Explore a sample wardrobe" }),
-  );
-  await screen.findByRole("heading", { name: /My wardrobe/ });
-  fireEvent.click(screen.getByRole("button", { name: /Oxford shirt/ }));
-  expect(screen.getByRole("dialog", { name: "Oxford shirt" })).toBeTruthy();
-  expect(screen.queryByRole("textbox", { name: "Piece name" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Edit piece" }));
-  expect(screen.getByRole("textbox", { name: "Piece name" })).toBeTruthy();
-});
-
-test("capture can explicitly merge a duplicate without creating a new record", async () => {
-  const { BulkImport } = await import("./BulkImport");
-  api.session.mockResolvedValue({
-    data: { session: { access_token: "test-token" } },
-    error: null,
-  });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        items: [{ ...samples[0], item_id: undefined, material: "cotton" }],
-      }),
-    }),
-  );
-  const save = vi.fn().mockResolvedValue(samples[0]);
-  render(<BulkImport items={samples} onSave={save} onClose={vi.fn()} />);
-  fireEvent.change(
-    screen.getByRole("textbox", { name: "Describe your clothes" }),
-    { target: { value: "blue shirt" } },
-  );
-  fireEvent.click(screen.getByRole("checkbox", { name: /I agree to send/ }));
-  fireEvent.click(
-    screen.getByRole("button", { name: "Analyse and review garments" }),
-  );
-  await screen.findByDisplayValue(samples[0].display_name);
-  fireEvent.change(
-    screen.getByRole("combobox", { name: /Possible duplicate/ }),
-    { target: { value: samples[0].item_id } },
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: "Save 1 confirmed pieces" }),
-  );
-  await screen.findByText("Saved");
-  expect(save.mock.calls[0][0].item_id).toBe(samples[0].item_id);
-  expect(save.mock.calls[0][0].display_name).toBe(samples[0].display_name);
-  expect(save.mock.calls[0][0].material).toBe("cotton");
-  vi.unstubAllGlobals();
-});
-
-test("inventory highlights missing assignments and opens the review from its filter", async () => {
-  render(<App />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Explore a sample wardrobe" }),
-  );
-  await screen.findByRole("heading", { name: /My wardrobe/ });
-  fireEvent.click(screen.getByRole("button", { name: "Review pieces" }));
-  expect(screen.getAllByText(/Needs details ·/).length).toBeGreaterThan(0);
-  fireEvent.click(
-    screen.getAllByRole("button", { name: /^Assign details/ })[0],
-  );
-  expect(
-    await screen.findByRole("dialog", { name: "Assign missing details" }),
-  ).toBeTruthy();
-  expect(
-    (
-      screen.getByRole("button", {
-        name: "Save 0 selected details",
-      }) as HTMLButtonElement
-    ).disabled,
-  ).toBe(true);
-});
-
-test("sample mode add sheet offers manual entry and keeps AI capture behind sign-in", async () => {
-  render(<App />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Explore a sample wardrobe" }),
-  );
-  await screen.findByRole("heading", { name: /My wardrobe/ });
+  await screen.findByRole("heading", { name: "Closet" });
   fireEvent.click(screen.getByRole("button", { name: "Add a piece" }));
-  const sheet = screen.getByRole("dialog", { name: "Add to your wardrobe" });
-  expect(sheet).toBeTruthy();
-  expect(
-    (
-      screen.getByRole("button", {
-        name: /Snap or describe/,
-      }) as HTMLButtonElement
-    ).disabled,
-  ).toBe(true);
-  expect(
-    (screen.getByRole("button", { name: /Add manually/ }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(false);
-});
-
-test("occasion filter shows only formal pieces and the filter sheet narrows by colour", async () => {
-  render(<App />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Explore a sample wardrobe" }),
-  );
-  await screen.findByRole("heading", { name: /My wardrobe/ });
-  const bar = screen.getByRole("group", { name: "Filter by occasion" });
-  fireEvent.click(within(bar).getByRole("button", { name: /^Formal/ }));
-  expect(screen.getByText("Navy blazer")).toBeTruthy();
-  expect(screen.queryByText("Everyday tee")).toBeNull();
-  expect(screen.queryByText("Court sneakers")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
-  const sheet = screen.getByRole("dialog", { name: "Filter & sort" });
-  fireEvent.click(within(sheet).getByRole("button", { name: /^White/ }));
-  expect(screen.getByText("White formal shirt")).toBeTruthy();
-  expect(screen.queryByText("Navy blazer")).toBeNull();
-  fireEvent.click(within(sheet).getByRole("button", { name: "Clear all" }));
-  expect(screen.getByText("Everyday tee")).toBeTruthy();
-});
-
-test("archiving from the detail sheet can be undone from the toast", async () => {
-  render(<App />);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Explore a sample wardrobe" }),
-  );
-  await screen.findByRole("heading", { name: /My wardrobe/ });
-  fireEvent.click(screen.getByRole("button", { name: /Oxford shirt/ }));
-  fireEvent.click(screen.getByRole("button", { name: "Archive" }));
-  expect(await screen.findByText("Oxford shirt archived.")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /Oxford shirt/ })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-  expect(
-    await screen.findByRole("button", { name: /Oxford shirt/ }),
-  ).toBeTruthy();
+  const file = new File(["x"], "photo.jpg", { type: "image/jpeg" });
+  fireEvent.change(screen.getByTestId("photo-input"), { target: { files: [file] } });
+  expect(await screen.findByText(/Suggested from your photo/)).toBeTruthy();
+  expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Dark jeans");
+  const sent = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+  expect(sent.consent).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Save to wardrobe" }));
+  await waitFor(() => expect(api.rpc).toHaveBeenCalledWith("wardrobe_save_item", expect.anything()));
+  const saveCall = api.rpc.mock.calls.find((c) => c[0] === "wardrobe_save_item")!;
+  expect(JSON.stringify(saveCall[1])).not.toContain("base64");
+  expect(saveCall[1].payload.category).toBe("bottom");
+  vi.unstubAllGlobals();
 });
