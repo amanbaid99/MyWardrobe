@@ -296,4 +296,4 @@ Owner saw the signed-out home screen for about a second before their wardrobe ap
 
 ## Owner-requested item entry (5 December 2026)
 
-Owner asked for a list of bottoms to be added from the backend. Inserted 5 items directly into `wardrobe.items` for the single member in one guarded statement (asserted one membership and exactly 5 rows), using only values allowed by the table checks; chinos filed as subtype `trousers` so the edit sheet's type chips match. Read-back confirmed all fields. Item details are personal data and intentionally not repeated here. No schema, Auth, membership or tracker changes.
+Owner asked for lists of items to be added from the backend. Inserted 5 bottoms, then 15 more (14 tops, 1 blazer), directly into `wardrobe.items` for the single member in one guarded statement (each batch asserted one membership and its exact row count), using only values allowed by the table checks; chinos filed as subtype `trousers` so the edit sheet's type chips match. Read-back confirmed all fields. Item details are personal data and intentionally not repeated here. No schema, Auth, membership or tracker changes.
