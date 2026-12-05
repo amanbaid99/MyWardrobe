@@ -1,4 +1,5 @@
 -- Wardrobe-only: perfume shelf (when to wear, scent, bottle size, how much is left) and a once-a-day wear log.
+-- APPLIED to production 5 December 2026 as version 20261205202413. Never reapply.
 -- Additive: new columns on wardrobe.items with safe defaults; no tracker tables, Auth triggers or memberships touched.
 -- last_worn_on and wear_count are written only by wardrobe_log_wear, never by wardrobe_save_item,
 -- so editing a piece can never undo a logged wear. They work for clothes too (future wear log).
