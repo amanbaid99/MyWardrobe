@@ -321,3 +321,14 @@ Owner asked for the outfit builder to look like the outfit in real life, with to
 ## Brand marks on sneakers (5 December 2026)
 
 Owner asked for logos on known brands, especially shoes. Rather than copying official logo artwork, `Garment` draws simple hand-made marks on the sneaker side panel: a slanted N (New Balance), a swoosh curve (Nike), a sweeping side stripe (Puma), three stripes (Adidas). `brandMark()` matches the brand field or the name. The mark colour is the first other colour named in the notes ("Black and grey" gives grey), else a contrast colour. Only sneaker-shaped shoes get marks, front shoe of the pair only; formal shoes, slippers etc. are unchanged. Verified: UI 13/13 (brand detection and rendering), unit/DB 16/16, build, rendered preview of all four marks. Deployed via `wardrobe-foundation` after the owner said "Deploy".
+
+## Backlog (5 December 2026)
+
+The full improvement list now lives in the owner's private Notion page "Wardrobe app: ideas and todo". Summary, in priority order:
+
+1. Perfume shelf upgrade (recommended first): bottle size and amount left, wear-time field (Day, Evening, Gym, Festive), scent tags, running-low items added to the buy list, perfume of the day. Needs a Wardrobe-only migration, which requires explicit owner approval before it is applied.
+2. Bulk edit in Closet plus occasion presets in Outfits.
+3. Tucked-in formal shirts on the canvas plus colour-pairing rules in Suggest.
+4. Wear log with cost per wear, laundry status and repeat avoidance.
+5. "What to buy next" analysis ranking buy-list items by outfits unlocked.
+Also: edit saved looks, share a look as an image, paste-a-list entry, two-tone colours, packing lists, accessories, PWA install check. Live photo capture and signed-in canvas on a real iPhone remain unverified.
