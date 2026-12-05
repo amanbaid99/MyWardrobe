@@ -1,11 +1,11 @@
 import { useId, type ReactNode } from "react";
-import { fillOf, type Item } from "./domain";
+import { colours, fillOf, type Item } from "./domain";
 
 type GarmentItem = Pick<
   Item,
   "category" | "primary_colour" | "subcategory" | "pattern"
 > &
-  Partial<Pick<Item, "sleeve_length" | "colour_hex">>;
+  Partial<Pick<Item, "sleeve_length" | "colour_hex" | "brand" | "display_name" | "notes">>;
 
 function hexToRgb(hex: string) {
   const n = parseInt(hex.replace("#", ""), 16);
@@ -25,6 +25,28 @@ export function luminance(hex: string) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 }
 export const garmentFill = (item: Pick<Item, "primary_colour" | "colour_hex">) => fillOf(item);
+
+
+/** Brands we draw a simple side mark for, matched on the brand field or the name. */
+type Mark = "new-balance" | "nike" | "puma" | "adidas";
+export function brandMark(item: { brand?: string; display_name?: string }): Mark | null {
+  const text = `${item.brand || ""} ${item.display_name || ""}`.toLowerCase();
+  if (/new balance|\bnb\b/.test(text)) return "new-balance";
+  if (/\bnike\b|\bjordan\b/.test(text)) return "nike";
+  if (/\bpuma\b/.test(text)) return "puma";
+  if (/\badidas\b/.test(text)) return "adidas";
+  return null;
+}
+/** Second colour named in the notes ("Black and grey" gives grey), used for the mark. */
+function accentFrom(notes: string | undefined, primary: string): string | null {
+  const text = (notes || "").toLowerCase();
+  const found = Object.keys(colours)
+    .filter((k) => k !== primary && k !== "unknown" && k !== "multicolour")
+    .map((k) => ({ k, at: text.search(new RegExp(`\\b${k.replace("_", " ")}\\b`)) }))
+    .filter((m) => m.at >= 0)
+    .sort((a, b) => a.at - b.at)[0];
+  return found ? colours[found.k] : null;
+}
 
 const defaultSleeve: Record<string, string> = {
   "t-shirt": "half",
@@ -440,7 +462,32 @@ export function Garment({ item }: { item: GarmentItem }) {
                         </>
                       ),
                     };
-      const one = (
+      const sneaker = !["boots", "heels", "sandals", "slippers", "clogs", "loafers", "flats", "formal-shoes"].includes(subtype);
+      const mark = sneaker ? brandMark(item) : null;
+      const markColour =
+        accentFrom(item.notes, item.primary_colour) || (luminance(fill) > 0.55 ? shade(fill, -0.62) : "#f4f2ec");
+      const markEdge = luminance(markColour) > 0.6 ? shade(markColour, -0.3) : shade(markColour, 0.2);
+      const markArt =
+        mark === "new-balance" ? (
+          <path d="M78 142 L86 120 L100 140 L108 118" fill="none" stroke={markColour} strokeWidth="6" strokeLinejoin="miter" />
+        ) : mark === "nike" ? (
+          <path
+            d="M64 138 Q62 146 76 146 Q104 146 156 120 Q110 136 84 138 Q70 139 70 132 Q64 134 64 138Z"
+            fill={markColour}
+            stroke={markEdge}
+            strokeWidth="0.8"
+          />
+        ) : mark === "puma" ? (
+          <path
+            d="M58 146 Q88 142 102 118 Q108 112 116 116 Q104 124 98 134 Q90 146 70 148Z"
+            fill={markColour}
+            stroke={markEdge}
+            strokeWidth="0.8"
+          />
+        ) : mark === "adidas" ? (
+          <path d="M94 114 L102 146 M106 118 L114 146 M118 120 L126 146" stroke={markColour} strokeWidth="5" />
+        ) : null;
+      const one = (withMark: boolean) => (
         <>
           {body(shoe.upper)}
           <path
@@ -452,6 +499,7 @@ export function Garment({ item }: { item: GarmentItem }) {
             strokeWidth="1.4"
           />
           {shoe.extra}
+          {withMark && markArt && <g className={`brand-mark mark-${mark}`}>{markArt}</g>}
         </>
       );
       art = (
@@ -460,9 +508,9 @@ export function Garment({ item }: { item: GarmentItem }) {
             transform="translate(-10,-22)"
             style={{ filter: "brightness(.84)" }}
           >
-            {one}
+            {one(false)}
           </g>
-          {one}
+          {one(true)}
         </>
       );
       break;

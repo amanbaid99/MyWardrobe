@@ -261,3 +261,18 @@ test("outfit builder hides optional slots you have nothing for", async () => {
   expect(builder.queryByRole("button", { name: /layer/i })).toBeNull();
   expect(builder.queryByRole("button", { name: /perfume/i })).toBeNull();
 });
+
+test("known sneaker brands get a side mark; others and formal shoes do not", async () => {
+  const { brandMark, Garment } = await import("./Garment");
+  const { blankFor } = await import("./domain");
+  expect(brandMark({ brand: "New Balance", display_name: "530" })).toBe("new-balance");
+  expect(brandMark({ brand: "", display_name: "Puma Roma 24" })).toBe("puma");
+  expect(brandMark({ brand: "Nike" })).toBe("nike");
+  expect(brandMark({ brand: "Adidas" })).toBe("adidas");
+  expect(brandMark({ brand: "H&M", display_name: "Brown tee" })).toBeNull();
+  const sneaker = { ...blankFor("shoes"), subcategory: "sneakers", brand: "Puma", primary_colour: "black" };
+  const { container, rerender } = render(<Garment item={sneaker} />);
+  expect(container.querySelectorAll(".mark-puma")).toHaveLength(1);
+  rerender(<Garment item={{ ...sneaker, subcategory: "formal-shoes" }} />);
+  expect(container.querySelector(".brand-mark")).toBeNull();
+});
