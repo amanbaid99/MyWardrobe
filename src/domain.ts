@@ -115,6 +115,24 @@ export const colours: Record<string, string> = {
 };
 export const patterns = ["solid", "striped", "checked", "other"];
 export const occasions = ["casual", "smart", "formal"];
+
+/** What a piece is worn for. Stored comma-separated in usage_group, so one piece can serve several. */
+export const wearGroups = ["out", "work", "daily"];
+export const wearLabels: Record<string, string> = { out: "Going out", work: "Work", daily: "Everyday" };
+export function groupsOf(item: Pick<Item, "usage_group">): string[] {
+  const set = new Set((item.usage_group || "").split(",").map((g) => g.trim()));
+  return wearGroups.filter((g) => set.has(g));
+}
+export function toggleGroup(usage: string | undefined, group: string): string {
+  const now = groupsOf({ usage_group: usage });
+  const next = now.includes(group) ? now.filter((g) => g !== group) : [...now, group];
+  return wearGroups.filter((g) => next.includes(g)).join(",") || "unknown";
+}
+/** Pieces for one purpose. Perfumes are never tagged, so they always stay available. */
+export function forGroup(items: Item[], group: string): Item[] {
+  if (!group || group === "any") return items;
+  return items.filter((i) => i.category === "fragrance" || groupsOf(i).includes(group));
+}
 export const seasons = ["all", "summer", "winter", "spring", "autumn"];
 
 export const blankItem: Item = {

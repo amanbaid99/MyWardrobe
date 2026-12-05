@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import {
   clashes,
+  forGroup,
+  groupsOf,
   isActive,
   outfitItems,
   picksFromIds,
@@ -10,6 +12,8 @@ import {
   type Outfit,
   type Picks,
   type Slot,
+  wearGroups,
+  wearLabels,
 } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
@@ -39,6 +43,9 @@ export function Outfits({
 }) {
   const active = useMemo(() => items.filter(isActive), [items]);
   const [occasion, setOccasion] = useState("any");
+  const [purpose, setPurpose] = useState("any");
+  const purposes = wearGroups.filter((g) => active.some((i) => groupsOf(i).includes(g)));
+  const pool = useMemo(() => forGroup(active, purpose), [active, purpose]);
   const [picks, setPicks] = useState<Picks>({});
   const [locked, setLocked] = useState<Partial<Record<Slot, boolean>>>({});
   const [choosing, setChoosing] = useState<Slot | null>(null);
@@ -50,7 +57,8 @@ export function Outfits({
   const chosen = Object.values(picks)
     .map((id) => byId.get(id!))
     .filter(Boolean) as Item[];
-  const has = (c: Slot) => active.some((i) => i.category === c);
+  const has = (c: Slot) => pool.some((i) => i.category === c);
+  const owns = (c: Slot) => active.some((i) => i.category === c);
   const onePiece = !!picks.one_piece;
   const visibleSlots: Slot[] = [
     "outerwear",
@@ -65,7 +73,7 @@ export function Outfits({
   function shuffle() {
     const keep: Picks = {};
     for (const s of Object.keys(locked) as Slot[]) if (locked[s] && picks[s]) keep[s] = picks[s];
-    setPicks(shuffleOutfit(active, occasion, keep));
+    setPicks(shuffleOutfit(pool, occasion, keep));
     setMessage("");
   }
   function choose(slot: Slot, id: string | null) {
@@ -98,7 +106,7 @@ export function Outfits({
     }
   }
 
-  const candidates = choosing ? active.filter((i) => i.category === choosing) : [];
+  const candidates = choosing ? pool.filter((i) => i.category === choosing) : [];
 
   return (
     <section className="page">
@@ -122,6 +130,17 @@ export function Outfits({
       ) : (
         <div className="outfits-layout">
           <section className="builder" aria-label="Outfit builder">
+            {purposes.length > 0 && (
+              <ChipRow
+                label="Outfit for"
+                options={[
+                  { value: "any", label: "Anything" },
+                  ...purposes.map((g) => ({ value: g, label: wearLabels[g] })),
+                ]}
+                value={purpose}
+                onChange={setPurpose}
+              />
+            )}
             <div className="builder-top">
               <ChipRow label="Occasion" options={occasionOptions} value={occasion} onChange={setOccasion} />
               {has("one_piece") && (
@@ -157,7 +176,11 @@ export function Outfits({
                       ) : (
                         <span className="slot-empty">
                           <Icon name="plus" />
-                          {available ? slotLabels[slot] : `No ${slotLabels[slot].toLowerCase()} yet`}
+                          {available
+                            ? slotLabels[slot]
+                            : owns(slot)
+                              ? `No ${slotLabels[slot].toLowerCase()} for ${wearLabels[purpose].toLowerCase()}`
+                              : `No ${slotLabels[slot].toLowerCase()} yet`}
                         </span>
                       )}
                     </button>

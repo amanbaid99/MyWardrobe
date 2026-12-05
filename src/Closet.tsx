@@ -1,5 +1,16 @@
 import { useState } from "react";
-import { closetCategories, isActive, isArchived, labels, singular, type Category, type Item } from "./domain";
+import {
+  closetCategories,
+  groupsOf,
+  isActive,
+  isArchived,
+  labels,
+  singular,
+  wearGroups,
+  wearLabels,
+  type Category,
+  type Item,
+} from "./domain";
 import { Icon } from "./Icon";
 import { ChipRow, Tile } from "./ui";
 
@@ -26,13 +37,22 @@ export function Closet({
   const options = [
     { value: "all", label: "All", count: active.length },
     ...(onFavourite ? [{ value: "favourites", label: "Favourites", icon: "heart" }] : []),
+    ...wearGroups
+      .map((g) => ({ value: `for:${g}`, label: wearLabels[g], count: active.filter((i) => groupsOf(i).includes(g)).length }))
+      .filter((o) => o.count > 0),
     ...closetCategories.filter((c) => count(c) > 0).map((c) => ({ value: c, label: labels[c], count: count(c) })),
     ...(archived.length ? [{ value: "archived", label: "Archived", count: archived.length }] : []),
   ];
   const q = query.trim().toLowerCase();
   const shown = (filter === "archived" ? archived : active)
     .filter((i) =>
-      filter === "all" || filter === "archived" ? true : filter === "favourites" ? i.favourite : i.category === filter,
+      filter === "all" || filter === "archived"
+        ? true
+        : filter === "favourites"
+          ? i.favourite
+          : filter.startsWith("for:")
+            ? groupsOf(i).includes(filter.slice(4))
+            : i.category === filter,
     )
     .filter((i) => !q || `${i.display_name} ${i.subcategory} ${i.primary_colour} ${i.brand || ""}`.toLowerCase().includes(q));
   const grouped = filter === "all" && !q;

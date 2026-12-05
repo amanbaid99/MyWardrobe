@@ -10,6 +10,10 @@ import {
   singular,
   subtypes,
   suggestedName,
+  groupsOf,
+  toggleGroup,
+  wearGroups,
+  wearLabels,
   type Item,
 } from "./domain";
 import { Garment } from "./Garment";
@@ -488,6 +492,27 @@ export function ItemSheet({
               onChange={(v) => set({ formality: v })}
             />
           </fieldset>
+          {!perfume && (
+            <fieldset>
+              <legend>Wear it for</legend>
+              <div className="choice-chips">
+                {wearGroups.map((g) => {
+                  const on = groupsOf(draft).includes(g);
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      aria-pressed={on}
+                      className={on ? "choice-chip chosen" : "choice-chip"}
+                      onClick={() => set({ usage_group: toggleGroup(draft.usage_group, g) })}
+                    >
+                      {wearLabels[g]}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           <label>
             Notes
             <textarea

@@ -202,3 +202,26 @@ test("returning user sees a loading splash, not the signed-out page", async () =
   await screen.findByRole("button", { name: "Explore a sample wardrobe" });
   localStorage.removeItem("wardrobe-auth-v1");
 });
+
+test("pieces can be tagged for work and the closet and outfits filter by it", async () => {
+  await openSample();
+  fireEvent.click(screen.getByRole("button", { name: "Add a piece" }));
+  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  const form = screen.getByRole("dialog", { name: "Add a piece" });
+  fireEvent.click(within(within(form).getAllByRole("group", { name: "Type" }).at(-1)!).getByRole("button", { name: "Shirt" }));
+  fireEvent.click(within(form).getByRole("button", { name: "Charcoal" }));
+  const wear = within(form).getByRole("group", { name: "Wear it for" });
+  fireEvent.click(within(wear).getByRole("button", { name: "Work" }));
+  expect(within(wear).getByRole("button", { name: "Work" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Save to wardrobe" }));
+  await screen.findByRole("button", { name: /Open Charcoal/ });
+  fireEvent.click(within(screen.getByRole("group", { name: "Filter closet" })).getByRole("button", { name: /Work/ }));
+  expect(screen.getAllByRole("button", { name: /^Open / })).toHaveLength(1);
+  fireEvent.click(screen.getAllByRole("button", { name: /Outfits/ })[0]);
+  await screen.findByRole("heading", { name: "Outfits" });
+  fireEvent.click(within(screen.getByRole("group", { name: "Outfit for" })).getByRole("button", { name: "Work" }));
+  fireEvent.click(screen.getByRole("button", { name: "Choose top" }));
+  const tops = within(screen.getByRole("group", { name: "Choose top" })).getAllByRole("button");
+  expect(tops.map((b) => b.textContent)).toEqual(["None", expect.stringMatching(/Charcoal/)]);
+  expect(screen.getByRole("button", { name: /No bottom for work|Choose bottom/ })).toBeTruthy();
+});

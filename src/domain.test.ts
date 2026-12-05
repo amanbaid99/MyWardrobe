@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   clashes,
+  forGroup,
+  groupsOf,
+  toggleGroup,
   demoWardrobe,
   outfitItems,
   picksFromIds,
@@ -117,4 +120,21 @@ test("buy list sorts by priority then price, links must be web links, and buying
   const bought = markBought({ ...want("Linen shirt", "high", 2499), primary_colour: "white" });
   assert.equal(bought.lifecycle_status, "active");
   assert.equal(bought.primary_colour, "white");
+});
+
+test("wear-for groups toggle, keep a stable order and filter outfit pools", () => {
+  assert.equal(toggleGroup("unknown", "work"), "work");
+  assert.equal(toggleGroup("work", "out"), "out,work");
+  assert.equal(toggleGroup("out,work", "out"), "work");
+  assert.equal(toggleGroup("work", "work"), "unknown");
+  assert.deepEqual(groupsOf({ usage_group: "out, nonsense,work" }), ["out", "work"]);
+  const pieces = [
+    { ...blankFor("top"), item_id: "a", usage_group: "work" },
+    { ...blankFor("top"), item_id: "b", usage_group: "out" },
+    { ...blankFor("bottom"), item_id: "c", usage_group: "out,work" },
+    { ...blankFor("top"), item_id: "d" },
+    { ...blankFor("fragrance"), item_id: "e" },
+  ];
+  assert.deepEqual(forGroup(pieces, "work").map((i) => i.item_id), ["a", "c", "e"]);
+  assert.equal(forGroup(pieces, "any").length, 5);
 });
