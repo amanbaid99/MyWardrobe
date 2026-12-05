@@ -1,5 +1,5 @@
 -- Wardrobe-only: saved outfits, favourites and perfume notes.
--- NOT YET APPLIED. Requires the owner's explicit approval before it touches tracker.
+-- Owner approved applying this to tracker on 5 December 2026.
 -- Additive: no tracker/Auth changes, no enrollment, no existing data deleted.
 alter table wardrobe.items add column favourite boolean not null default false;
 alter table wardrobe.items add column brand text not null default '' check(length(brand)<=60);

@@ -17,7 +17,7 @@ The app was deliberately rebuilt around a simpler idea: log a few **key pieces**
 - **Type:** Geist (variable, self-hosted via `@fontsource-variable/geist`), the same typeface as the owner's other app. Browsers download only the Latin file for English text.
 - **Desktop:** sidebar layout with wider grids and a side-by-side outfit builder. **Phone:** floating tab bar with an add button.
 
-Saved looks, favourites and perfume notes need migration `20261205120000_wardrobe_outfits_and_perfume_notes.sql`. Until it is applied, the app detects this, keeps working, and explains which features are off.
+Saved looks, favourites and perfume notes use migration `20261205134758_wardrobe_outfits_and_perfume_notes.sql`, applied to tracker on 5 December 2026 with the owner's approval. Never reapply it. If it were missing, the app detects that and switches those features off with an explanation.
 
 Removed in the reset: bulk text import, multi-item photo capture, AI assignment review, duplicate merging, filter sheet, preferences, outfit ratings and the privacy page. The old database objects still exist and are untouched.
 
@@ -56,7 +56,7 @@ Private Sites deployment, identity in `.openai/hosting.json`. GitHub origin rema
 
 ## Scope still to build
 
-Apply the saved-outfits-and-perfume-notes migration (needs explicit owner approval). Then: verify signed-in flows and live photo capture on a real device, and consider wear tracking or "not worn lately".
+Verify signed-in flows and live photo capture on a real device, and consider wear tracking or "not worn lately".
 
 ## Signing in
 
