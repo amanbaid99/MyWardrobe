@@ -152,6 +152,12 @@ textarea {
 textarea {
   resize: vertical;
 }
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
 input::placeholder,
 textarea::placeholder {
   color: var(--ink-3);
@@ -202,8 +208,14 @@ legend {
   background: transparent;
   padding: 0 12px;
 }
-.ghost:hover:not(:disabled),
-.secondary:hover:not(:disabled) {
+@media (hover: hover) {
+  .ghost:hover:not(:disabled),
+  .secondary:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+}
+.ghost:active:not(:disabled),
+.secondary:active:not(:disabled) {
   background: var(--surface-2);
 }
 .large {
@@ -239,8 +251,13 @@ legend {
   border: 0;
   background: transparent;
 }
-.icon-button:hover {
+.icon-button:active {
   background: var(--surface-2);
+}
+@media (hover: hover) {
+  .icon-button:hover {
+    background: var(--surface-2);
+  }
 }
 
 /* ---------- Chips ---------- */
@@ -1319,25 +1336,60 @@ main {
 }
 
 /* ---------- Auth (kept component) ---------- */
+.auth-modal .sheet-head {
+  align-items: center;
+  padding-bottom: 4px;
+}
+.auth-modal .sheet-head p {
+  margin-top: 4px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
 .auth-modal .sheet-body {
   display: grid;
+  gap: 18px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.auth-modal form {
+  display: grid;
   gap: 14px;
+}
+.auth-modal label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.auth-modal input {
+  width: 100%;
+  min-height: 50px;
+  font-size: 16px;
+}
+.auth-modal form .primary {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 4px;
 }
 .auth-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 .auth-links button {
   background: none;
   border: 0;
-  padding: 0;
+  padding: 6px 0;
   color: var(--accent);
   font-weight: 600;
+  font-size: 0.92rem;
 }
 .code-notice,
 .fine {
-  font-size: 0.875rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
   color: var(--ink-2);
 }
 
