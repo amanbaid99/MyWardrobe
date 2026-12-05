@@ -190,3 +190,15 @@ test("photo capture fills the form from AI and never stores the photo", async ()
   expect(saveCall[1].payload.category).toBe("bottom");
   vi.unstubAllGlobals();
 });
+
+test("returning user sees a loading splash, not the signed-out page", async () => {
+  localStorage.setItem("wardrobe-auth-v1", "{}");
+  let resolve!: (v: unknown) => void;
+  api.session.mockReturnValue(new Promise((r) => (resolve = r)));
+  render(<App />);
+  expect(screen.getByRole("status", { name: "Opening your wardrobe" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Explore a sample wardrobe" })).toBeNull();
+  resolve({ data: { session: null }, error: null });
+  await screen.findByRole("button", { name: "Explore a sample wardrobe" });
+  localStorage.removeItem("wardrobe-auth-v1");
+});

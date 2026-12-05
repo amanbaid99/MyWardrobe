@@ -56,9 +56,19 @@ function download(name: string, data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function hasStoredSession() {
+  try {
+    return !!window.localStorage.getItem("wardrobe-auth-v1");
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  // Known synchronously, so a returning user never sees the signed-out page flash.
+  const [resuming] = useState(hasStoredSession);
   const [demo, setDemo] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [outfits, setOutfits] = useState<Outfit[]>([]);
@@ -307,7 +317,13 @@ export function App() {
   const workspace = demo || !!session;
 
   let body;
-  if (!workspace)
+  if (!workspace && !ready && resuming)
+    body = (
+      <div className="splash" role="status" aria-label="Opening your wardrobe">
+        <span className="splash-mark" />
+      </div>
+    );
+  else if (!workspace)
     body = (
       <>
         {error && (
