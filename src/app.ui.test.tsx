@@ -241,3 +241,23 @@ test("colour shows common swatches, more on request, and any picked shade", asyn
   expect(within(form).getByText("Your colour, closest to navy")).toBeTruthy();
   expect((within(form).getByLabelText("Name") as HTMLInputElement).placeholder).toMatch(/^Navy/);
 });
+
+test("outfit builder hides optional slots you have nothing for", async () => {
+  const jeans = { ...shirt, item_id: "i2", display_name: "Blue jeans", category: "bottom", subcategory: "jeans" };
+  api.session.mockResolvedValue(liveSession);
+  api.rpc.mockImplementation(async (name: string) =>
+    name === "wardrobe_bootstrap"
+      ? { data: { access: true, items: [shirt, jeans] }, error: null }
+      : { data: [], error: null },
+  );
+  render(<App />);
+  await screen.findByRole("button", { name: "Open Blue oxford" });
+  fireEvent.click(screen.getAllByRole("button", { name: /Outfits/ })[0]);
+  await screen.findByRole("heading", { name: "Outfits" });
+  const builder = within(screen.getByRole("region", { name: "Outfit builder" }));
+  expect(builder.getByRole("button", { name: "Choose top" })).toBeTruthy();
+  expect(builder.getByRole("button", { name: /shoes/i })).toBeTruthy();
+  expect(builder.queryByRole("button", { name: /accessory/i })).toBeNull();
+  expect(builder.queryByRole("button", { name: /layer/i })).toBeNull();
+  expect(builder.queryByRole("button", { name: /perfume/i })).toBeNull();
+});

@@ -60,12 +60,14 @@ export function Outfits({
   const has = (c: Slot) => pool.some((i) => i.category === c);
   const owns = (c: Slot) => active.some((i) => i.category === c);
   const onePiece = !!picks.one_piece;
+  // Optional slots stay hidden until you own something for them.
+  const optional = (s: Slot) => (owns(s) ? [s] : []);
   const visibleSlots: Slot[] = [
-    "outerwear",
+    ...optional("outerwear"),
     ...(onePiece ? (["one_piece"] as Slot[]) : (["top", "bottom"] as Slot[])),
     "shoes",
-    "accessory",
-    "fragrance",
+    ...optional("accessory"),
+    ...optional("fragrance"),
   ];
   const warnings = clashes(chosen);
   const enough = active.filter((i) => i.category !== "fragrance").length >= 2;
