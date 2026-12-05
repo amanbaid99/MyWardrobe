@@ -82,7 +82,7 @@ export const subtypes: Record<Category, string[]> = {
   outerwear: ["jacket", "blazer", "coat", "cardigan"],
   shoes: ["sneakers", "loafers", "formal-shoes", "boots", "sandals", "heels", "flats", "slippers"],
   accessory: ["watch", "belt", "bag", "eyewear", "hat", "scarf", "socks"],
-  fragrance: ["eau-de-parfum", "eau-de-toilette", "parfum", "extrait", "cologne", "body-mist", "attar"],
+  fragrance: ["eau-de-parfum", "eau-de-toilette", "parfum", "extrait", "cologne", "body-mist", "attar", "deodorant"],
 };
 
 export const colours: Record<string, string> = {

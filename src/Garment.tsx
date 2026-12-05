@@ -680,7 +680,7 @@ export function Garment({ item }: { item: GarmentItem }) {
       break;
     }
     case "fragrance": {
-      const tall = subtype === "cologne" || subtype === "body-mist";
+      const tall = subtype === "cologne" || subtype === "body-mist" || subtype === "deodorant";
       const liquid = shade(fill, 0.15);
       art = tall ? (
         <>
