@@ -111,12 +111,12 @@ export function momentOf(ctx: ScentContext): WearTime {
 
 export type Pick = { item: Item; score: number; reasons: string[]; partner?: string };
 
-// Small, stable daily rotation so equally good bottles take turns, while the
-// pick stays the same all day.
+// Daily rotation: with no wear log to lean on, good bottles take turns from day
+// to day (up to about one star's worth), while the pick stays the same all day.
 function jitter(id: string, day: string) {
   let h = 2166136261;
   for (const c of id + day) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return ((h >>> 0) % 1000) / 2000;
+  return ((h >>> 0) % 1000) / 1000;
 }
 
 export const canSuggest = (p: Item) =>

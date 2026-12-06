@@ -283,26 +283,6 @@ async function openPerfumes() {
   await screen.findByRole("heading", { name: "Perfumes" });
 }
 
-test("perfume of the day explains its pick and logs today's wear", async () => {
-  await openPerfumes();
-  const card = screen.getByRole("region", { name: "Perfume of the day" });
-  const open = within(card).getByRole("button", { name: /^Perfume of the day: / });
-  const name = open.getAttribute("aria-label")!.replace(/^Perfume of the day: (.*)\. Open$/, "$1");
-  expect(["Bleu de Chanel", "Club de Nuit Intense Man"]).toContain(name);
-  expect(within(card).getByLabelText("Why this one").textContent).not.toBe("");
-  // Going out and work can change the pick; the purpose chips are always there.
-  fireEvent.click(within(card).getByRole("button", { name: "Going out" }));
-  expect(within(card).getByRole("button", { name: "Going out" }).getAttribute("aria-pressed")).toBe("true");
-  fireEvent.click(within(card).getByRole("button", { name: "Right now" }));
-  fireEvent.click(within(card).getByRole("button", { name: /Wearing it today/ }));
-  expect(await screen.findByText(`Enjoy ${name} today.`)).toBeTruthy();
-  const after = screen.getByRole("region", { name: "Perfume of the day" });
-  expect(within(after).getByRole("button", { name: `Perfume of the day: ${name}. Open` })).toBeTruthy();
-  expect(within(after).getByRole("button", { name: /Worn today/ }).hasAttribute("disabled")).toBe(true);
-  expect(within(after).getByText("Your scent today")).toBeTruthy();
-  expect(screen.getAllByText("Worn today").length).toBeGreaterThan(1);
-});
-
 test("perfume shelf shows wear time, scent and bottle, and filters by them", async () => {
   await openPerfumes();
   expect(screen.getByText("105 ml · Running low")).toBeTruthy();
@@ -345,38 +325,18 @@ test("running low adds a refill, and buying it tops up the same bottle", async (
   expect(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })).toHaveLength(1);
 });
 
-test("live perfume wear goes through the wear-log function with the local date", async () => {
-  api.session.mockResolvedValue(liveSession);
-  const oud = {
-    ...shirt,
-    item_id: "p1",
-    display_name: "Evening Oud",
-    category: "fragrance",
-    subcategory: "eau-de-parfum",
-    rating: 5,
-    favourite: false,
-    layer_with: [],
-    want_priority: "medium",
-    wear_time: "evening",
-    scent_tags: "oud",
-    bottle_ml: 100,
-    fill_level: "half",
-    last_worn_on: null,
-    wear_count: 0,
-  };
-  api.rpc.mockImplementation(async (name: string, args: Record<string, string>) => {
-    if (name === "wardrobe_bootstrap") return { data: { access: true, items: [oud, shirt] }, error: null };
-    if (name === "wardrobe_list_outfits") return { data: [], error: null };
-    if (name === "wardrobe_log_wear") return { data: { ...oud, last_worn_on: args.worn_on, wear_count: 1 }, error: null };
-    return { data: null, error: null };
-  });
-  render(<App />);
-  await screen.findByRole("heading", { name: "Closet" });
-  fireEvent.click(screen.getAllByRole("button", { name: /Perfumes/ })[0]);
-  const card = await screen.findByRole("region", { name: "Perfume of the day" });
-  fireEvent.click(within(card).getByRole("button", { name: /Wearing it today/ }));
-  expect(await screen.findByText("Enjoy Evening Oud today.")).toBeTruthy();
-  const call = api.rpc.mock.calls.find(([n]) => n === "wardrobe_log_wear")!;
-  expect(call[1].target_id).toBe("p1");
-  expect(call[1].worn_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+test("perfume of the day explains its pick, with no wear logging", async () => {
+  await openPerfumes();
+  const card = screen.getByRole("region", { name: "Perfume of the day" });
+  const open = within(card).getByRole("button", { name: /^Perfume of the day: / });
+  const name = open.getAttribute("aria-label")!.replace(/^Perfume of the day: (.*)\. Open$/, "$1");
+  expect(["Bleu de Chanel", "Club de Nuit Intense Man"]).toContain(name);
+  expect(within(card).getByLabelText("Why this one").textContent).not.toBe("");
+  expect(within(card).queryByRole("button", { name: /Wearing it today/ })).toBeNull();
+  fireEvent.click(within(card).getByRole("button", { name: "Going out" }));
+  expect(within(card).getByRole("button", { name: "Going out" }).getAttribute("aria-pressed")).toBe("true");
+  const label = () => within(card).getByRole("button", { name: /^Perfume of the day: / }).getAttribute("aria-label");
+  const before = label();
+  fireEvent.click(within(card).getByRole("button", { name: "Another" }));
+  expect(label()).not.toBe(before);
 });

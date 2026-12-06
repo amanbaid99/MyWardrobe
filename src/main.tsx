@@ -11,7 +11,7 @@ import {
   type Item,
   type Outfit,
 } from "./domain";
-import { localDay, refillFor, sameBottle } from "./scent";
+import { refillFor, sameBottle } from "./scent";
 import { Icon } from "./Icon";
 import { Landing } from "./Landing";
 import { Closet } from "./Closet";
@@ -270,29 +270,6 @@ export function App() {
               : `${saved.display_name} saved.`) + extra,
     );
   }
-  async function logWear(item: Item) {
-    const day = localDay(new Date());
-    try {
-      let saved: Item;
-      if (demo)
-        saved = {
-          ...item,
-          wear_count: (item.wear_count || 0) + (item.last_worn_on === day ? 0 : 1),
-          last_worn_on: day,
-        };
-      else {
-        const { data, error } = await (
-          await db()
-        ).rpc("wardrobe_log_wear", { target_id: item.item_id, worn_on: day });
-        if (error) throw error;
-        saved = data as Item;
-      }
-      upsert(saved);
-      setToast(`Enjoy ${saved.display_name} today.`);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
   async function buy(item: Item) {
     try {
       if (await topUp(item)) return;
@@ -530,7 +507,6 @@ export function App() {
                 onAdd={() => add("fragrance")}
                 onFavourite={favourite}
                 shelfEnabled={shelf}
-                onWear={logWear}
               />
             ) : (
               <Closet
