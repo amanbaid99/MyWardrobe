@@ -375,3 +375,7 @@ Verified: build; unit/DB 35/35; UI 18/18; sample-mode screenshots at 390px light
 ## Fragrance wheel layout fix (8 December 2026)
 
 Owner's iPhone screenshot showed bottles in the same family overlapping (Dusk Till Dawn and Palermo), dots covering the radial family names, and white initials unreadable on light bottle colours. Fixed in `src/Wheel.tsx`: family names now run along curved arcs (`textPath`, flipped on the lower half so they read left to right) in an outer band separated by a ring; bottles sit only in the inner area, stacked out from the hub in one column (up to three, 28 units apart) or two columns when more crowded; initials pick dark or white text from the bottle colour's luminance. Label arcs live in `<defs>` so the sector CSS fill does not paint them. Verified: build; unit/DB 35/35; UI 18/18; a throwaway preview with 8 bottles (three in Soft Amber, light and dark bottle colours) at 390px in light and dark, no console errors.
+
+## Attar placed (8 December 2026)
+
+Owner described the Swiss Arabian attar as dense, evening, spicy and oudy, strong but not overpowering. Guarded single-row update (only where its family, scent tags were blank and wear time was "festive"): family Woody Amber, scent tags spicy,oud, wear time evening,festive, impression filled from their words. All 8 perfumes and attars are now placed on the wheel; deodorants untouched. No code change.
