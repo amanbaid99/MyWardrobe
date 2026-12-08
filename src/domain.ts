@@ -55,7 +55,12 @@ export type Item = {
   last_worn_on?: string | null;
   wear_count?: number;
 };
-export type LayerRef = { item_id: string; name: string };
+export type PairVerdict = "keep" | "testing" | "skip";
+/**
+ * A layering pairing, stored on the base perfume (sprayed first). Verdict,
+ * when and note were added later; entries without a verdict count as "keep".
+ */
+export type LayerRef = { item_id: string; name: string; verdict?: PairVerdict; when?: string; note?: string };
 
 export type Outfit = {
   outfit_id: string;

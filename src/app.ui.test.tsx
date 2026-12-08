@@ -325,3 +325,52 @@ test("running low adds a refill, and buying it tops up the same bottle", async (
   expect(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })).toHaveLength(1);
 });
 
+
+test("perfumes group by when and by role", async () => {
+  await openPerfumes();
+  const views = screen.getByRole("group", { name: "View perfumes" });
+  fireEvent.click(within(views).getByRole("button", { name: "By when" }));
+  const evening = screen.getByRole("region", { name: "Evening" });
+  expect(within(evening).getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
+  expect(within(evening).getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Day" })).queryByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeNull();
+  fireEvent.click(within(views).getByRole("button", { name: "By role" }));
+  const pairs = screen.getByRole("region", { name: "Layers well" });
+  expect(within(pairs).getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
+  expect(within(pairs).getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
+});
+
+test("pairings can be created, edited with notes, and deleted", async () => {
+  await openPerfumes();
+  fireEvent.click(within(screen.getByRole("group", { name: "View perfumes" })).getByRole("button", { name: /Pairings/ }));
+  const works = screen.getByRole("region", { name: "Works" });
+  expect(within(works).getByRole("article", { name: "Club de Nuit Intense Man + Bleu de Chanel" })).toBeTruthy();
+  expect(within(works).getByText("Dior Sauvage removed")).toBeTruthy();
+
+  // Edit: mark as testing, set a time and a note.
+  fireEvent.click(screen.getByRole("button", { name: "Edit Club de Nuit Intense Man + Bleu de Chanel" }));
+  let sheet = screen.getByRole("dialog", { name: "Edit pairing" });
+  fireEvent.click(within(within(sheet).getByRole("group", { name: "How did it go?" })).getByRole("button", { name: "Testing" }));
+  fireEvent.click(within(within(sheet).getByRole("group", { name: "Best for" })).getByRole("button", { name: "Evening" }));
+  fireEvent.change(within(sheet).getByLabelText(/Your notes/), { target: { value: "2 sprays CDNIM, 1 Bleu on top." } });
+  fireEvent.click(within(sheet).getByRole("button", { name: /Save pairing/ }));
+  expect(await screen.findByText("Club de Nuit Intense Man + Bleu de Chanel saved.")).toBeTruthy();
+  const testing = screen.getByRole("region", { name: "Testing" });
+  expect(within(testing).getByText("2 sprays CDNIM, 1 Bleu on top.")).toBeTruthy();
+
+  // A duplicate in the other order is refused.
+  fireEvent.click(screen.getByRole("button", { name: /New pairing/ }));
+  sheet = screen.getByRole("dialog", { name: "New pairing" });
+  fireEvent.click(within(within(sheet).getByRole("group", { name: "Spray first (base)" })).getByRole("button", { name: "Bleu de Chanel" }));
+  fireEvent.click(within(within(sheet).getByRole("group", { name: "Then on top" })).getByRole("button", { name: "Club de Nuit Intense Man" }));
+  fireEvent.click(within(sheet).getByRole("button", { name: /Add pairing/ }));
+  expect((await within(sheet).findByRole("alert")).textContent).toMatch(/already have/);
+  fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+
+  // Delete the pairing with the removed bottle.
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  fireEvent.click(screen.getByRole("button", { name: "Delete Club de Nuit Intense Man + Dior Sauvage" }));
+  expect(await screen.findByText("Club de Nuit Intense Man + Dior Sauvage deleted.")).toBeTruthy();
+  confirm.mockRestore();
+  expect(screen.queryByRole("article", { name: "Club de Nuit Intense Man + Dior Sauvage" })).toBeNull();
+});

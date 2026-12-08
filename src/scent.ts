@@ -202,7 +202,7 @@ export function scorePerfume(p: Item, ctx: ScentContext, all: Item[] = []): Pick
   // 5. Bottle: go easy on one that's nearly gone.
   if (p.fill_level === "low") score -= 0.75;
 
-  const partner = layeringPartners(p, all).find((l) => l.status === "on shelf" && l.item && canSuggest(l.item));
+  const partner = layeringPartners(p, all).find((l) => l.verdict !== "skip" && l.verdict !== "testing" && l.status === "on shelf" && l.item && canSuggest(l.item));
   return { item: p, score, reasons: reasons.slice(0, 3), partner: partner?.name };
 }
 

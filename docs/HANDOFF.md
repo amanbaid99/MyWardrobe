@@ -352,3 +352,12 @@ Owner does not want to log what they wear. Removed the "Wearing it today" button
 ## Perfume of the day card removed (8 December 2026)
 
 Owner asked to remove the "Perfume of the day" section and keep just the perfume listing. Removed the `TodaysPick` card (purpose chips, reasons, "Another", "Use my weather") from the Perfumes page, its UI test and its CSS. The perfume list, filters, scent tags and bottle info are unchanged. `src/scent.ts` (`rankPerfumes`) stays because the outfit builder still uses it to pick a scent; `src/weather.ts` stays but is no longer called from the UI. No database change. Verified: build, unit/DB 25/25, UI 15/15 (sample mode).
+
+## Perfume views and pairings (8 December 2026)
+
+Owner wanted to experiment with layering: see the shelf listed and grouped, and create, edit and delete pairings with their own notes. No database change: a pairing is a `layer_with` entry on the base perfume (sprayed first), now carrying optional `verdict` (keep/testing/skip, shown as Works/Testing/Didn't work), `when` (a wear time) and `note` (max 300 chars). Older entries without a verdict count as "Works". The existing column check (array, at most 20 entries, at most 4000 chars) still applies and is checked client-side with a clear message.
+- `src/pairing.ts`: `pairingsOf` (one pairing per pair of perfumes; older two-way notes collapse), `pairingsFor`, `roleOf` (Layers well / Being tested / Wear alone), `groupByWhen`, `savePairing` (rejects duplicates in either order and self pairs; editing replaces any old link in both directions so each pair is stored once; a pairing whose top bottle was deleted can still be edited by its saved name), `deletePairing` (both directions). Unit tests in `src/pairing.test.ts`.
+- Perfumes page: "View perfumes" chips List / By when / By role / Pairings. Filters still apply to the list and grouped views. Pairings view groups by verdict, shows the spray order, time, note, Edit and Delete (with confirm). Pairing sheet: base, top, swap order, verdict, best for, notes. Cards' "Layers with" now reads pairings from both sides and hides "Didn't work".
+- The outfit builder's scent partner ignores Testing and Didn't work pairings.
+- `main.tsx` `savePerfumes` saves the one or two bottles a pairing change touches through `wardrobe_save_item`.
+Verified: build; unit/DB 30/30; UI 17/17 (grouping views; edit with note; duplicate refused; delete); sample-mode screenshots at 390px, no console errors, no horizontal scroll. Not verified signed in on production.

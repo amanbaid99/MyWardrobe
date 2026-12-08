@@ -297,6 +297,11 @@ export function App() {
       setError((e as Error).message);
     }
   }
+  /** Saves perfumes whose pairings changed (one or two bottles), then confirms. */
+  async function savePerfumes(changed: Item[], message: string) {
+    for (const item of changed) upsert(await persist(item));
+    setToast(message);
+  }
   async function saveOutfit(name: string, ids: string[]) {
     let saved: Outfit;
     if (demo)
@@ -507,6 +512,8 @@ export function App() {
                 onAdd={() => add("fragrance")}
                 onFavourite={favourite}
                 shelfEnabled={shelf}
+                pairingEnabled={layering}
+                onSavePerfumes={savePerfumes}
               />
             ) : (
               <Closet

@@ -864,6 +864,79 @@ main {
 .layers .gone {
   color: var(--ink-3);
 }
+/* ---------- Perfume pairings ---------- */
+.group-hint {
+  margin-top: -6px;
+}
+.pairing-list {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 700px) {
+  .pairing-list {
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  }
+}
+.pairing {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.pairing.skip {
+  opacity: 0.75;
+}
+.pairing-art {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pairing-art > span {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 88px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--tint, #c5c2bc) 22%, var(--surface-2));
+  color: var(--ink-3);
+}
+.pairing-art > span svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+.pairing-art b {
+  font-size: 1.2rem;
+  color: var(--ink-3);
+}
+.pairing-text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.pairing-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.scent-tags .verdict.keep {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.scent-tags .verdict.skip {
+  color: var(--danger);
+}
+.pairing-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .perfume.finished .perfume-art {
   opacity: 0.55;
 }
