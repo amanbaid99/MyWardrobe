@@ -15,9 +15,11 @@ import {
 } from "./wheel";
 
 const C = 170;
-const R_OUT = 160;
-const R_LABEL = 136;
-const R_IN = 58;
+const R_OUT = 166;
+/** Family names run in a curved outer band; bottles sit inside it. */
+const R_BAND = 134;
+const R_IN = 50;
+const DOT = 11.5;
 const step = 360 / families.length;
 const polar = (r: number, deg: number) => {
   const a = ((deg - 90) * Math.PI) / 180;
@@ -31,6 +33,43 @@ function sector(i: number) {
   const [x2, y2] = polar(R_IN, a1);
   const [x3, y3] = polar(R_IN, a0);
   return `M${x0} ${y0}A${R_OUT} ${R_OUT} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${R_IN} ${R_IN} 0 0 0 ${x3} ${y3}Z`;
+}
+/** Arc for a sector's label, drawn so the text always reads left to right. */
+function labelArc(i: number) {
+  const a0 = i * step;
+  const a1 = a0 + step;
+  const mid = a0 + step / 2;
+  const bottom = mid > 90.5 && mid < 269.5;
+  // Upside-down half: run the arc backwards, baseline further out so glyphs sit in the band.
+  const r = bottom ? 154 : 146;
+  const [sx, sy] = polar(r, bottom ? a1 : a0);
+  const [ex, ey] = polar(r, bottom ? a0 : a1);
+  return `M${sx} ${sy}A${r} ${r} 0 0 ${bottom ? 0 : 1} ${ex} ${ey}`;
+}
+/** Radii for bottles in one family: a single column out from the hub, two columns when crowded. */
+function dotSpots(count: number, i: number): [number, number][] {
+  const mid = i * step + step / 2;
+  const inner = R_IN + DOT + 3;
+  const outer = R_BAND - DOT - 3;
+  if (count <= 3) {
+    const gap = count === 1 ? 0 : Math.min((outer - inner) / (count - 1), 28);
+    const start = (inner + outer) / 2 - (gap * (count - 1)) / 2;
+    return Array.from({ length: count }, (_, n) => polar(start + gap * n, mid) as [number, number]);
+  }
+  const rows = Math.ceil(count / 2);
+  const gap = (outer - inner) / Math.max(rows - 1, 1);
+  return Array.from({ length: count }, (_, n) => {
+    const r = inner + gap * Math.floor(n / 2);
+    return polar(r, mid + (n % 2 ? 1 : -1) * step * 0.22) as [number, number];
+  });
+}
+/** Dark text on light bottle colours, white on dark ones. */
+function inkOn(hex: string) {
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? [...h].map((c) => c + c).join("") : h;
+  const [r, g, b] = [0, 2, 4].map((o) => parseInt(full.slice(o, o + 2), 16) / 255);
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.6 ? "#26221e" : "#ffffff";
 }
 
 export function FragranceWheel({
@@ -65,33 +104,31 @@ export function FragranceWheel({
     <div className="wheel-page">
       <div className="wheel-card">
         <svg className="wheel" viewBox="0 0 340 340" role="img" aria-label="Fragrance wheel with your perfumes">
+          <defs>
+            {families.map((f, i) => (
+              <path key={f.key} id={`wheel-label-${f.key}`} d={labelArc(i)} />
+            ))}
+          </defs>
           {families.map((f, i) => {
-            const mid = i * step + step / 2;
-            const [lx, ly] = polar(R_LABEL, mid);
-            const flip = mid > 180;
             const count = byFamily.get(f.key)?.length || 0;
             return (
               <g key={f.key} className={`wheel-sector ${f.group}${count ? " filled" : ""}`}>
                 <path d={sector(i)} />
-                <text
-                  x={lx}
-                  y={ly}
-                  transform={`rotate(${flip ? mid + 90 : mid - 90} ${lx} ${ly})`}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                >
-                  {f.label}
+                <text>
+                  <textPath href={`#wheel-label-${f.key}`} startOffset="50%" textAnchor="middle">
+                    {f.label}
+                  </textPath>
                 </text>
               </g>
             );
           })}
+          <circle className="wheel-band" cx={C} cy={C} r={R_BAND} />
           {families.map((f, i) => {
             const here = byFamily.get(f.key) || [];
+            const spots = dotSpots(here.length, i);
             return here.map(({ item, estimated }, n) => {
-              // Spread several bottles across the sector, inner rows first.
-              const row = Math.floor(n / 2);
-              const col = here.length - row * 2 > 1 ? (n % 2 ? 0.7 : 0.3) : 0.5;
-              const [x, y] = polar(98 - row * 24, i * step + step * col);
+              const [x, y] = spots[n];
+              const fill = garmentFill(item);
               return (
                 <g
                   key={item.item_id}
@@ -103,19 +140,19 @@ export function FragranceWheel({
                   onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen(item)}
                 >
                   <title>{`${item.display_name} · ${f.label}`}</title>
-                  <circle cx={x} cy={y} r={11} style={{ fill: garmentFill(item) }} />
-                  <text x={x} y={y} textAnchor="middle" dominantBaseline="central">
+                  <circle cx={x} cy={y} r={DOT} style={{ fill }} />
+                  <text x={x} y={y} textAnchor="middle" dominantBaseline="central" style={{ fill: inkOn(fill) }}>
                     {initials(item.display_name)}
                   </text>
                 </g>
               );
             });
           })}
-          <circle className="wheel-hub" cx={C} cy={C} r={R_IN - 6} />
-          <text className="wheel-hub-count" x={C} y={C - 6} textAnchor="middle">
+          <circle className="wheel-hub" cx={C} cy={C} r={R_IN - 4} />
+          <text className="wheel-hub-count" x={C} y={C + 2} textAnchor="middle">
             {placed.filter((p) => p.family).length}
           </text>
-          <text className="wheel-hub-label" x={C} y={C + 14} textAnchor="middle">
+          <text className="wheel-hub-label" x={C} y={C + 17} textAnchor="middle">
             on the wheel
           </text>
         </svg>

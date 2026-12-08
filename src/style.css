@@ -997,8 +997,17 @@ main {
 }
 .wheel-sector text {
   font: 600 9px var(--font);
+  letter-spacing: 0.01em;
   fill: var(--ink-2);
   pointer-events: none;
+}
+.wheel-sector.filled text {
+  fill: var(--ink);
+}
+.wheel-band {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 1.5;
 }
 .wheel-sector.fresh,
 .legend.fresh,
@@ -1037,11 +1046,7 @@ main {
   stroke: var(--ink-3);
 }
 .wheel-dot text {
-  font: 700 7.5px var(--font);
-  fill: #fff;
-  paint-order: stroke;
-  stroke: rgb(0 0 0 / 35%);
-  stroke-width: 1.5px;
+  font: 700 8px var(--font);
   pointer-events: none;
 }
 .wheel-dot:focus-visible {
@@ -1055,11 +1060,11 @@ main {
   fill: var(--surface);
 }
 .wheel-hub-count {
-  font: 700 26px var(--font);
+  font: 700 22px var(--font);
   fill: var(--ink);
 }
 .wheel-hub-label {
-  font: 500 10px var(--font);
+  font: 500 8.5px var(--font);
   fill: var(--ink-3);
 }
 .wheel-legend {
