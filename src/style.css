@@ -999,6 +999,29 @@ main {
   background: var(--accent-soft);
   color: var(--accent);
 }
+.lineage {
+  color: var(--ink-2);
+  font-size: 0.86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.perfume-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--ink-3);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.perfume-meta .low {
+  color: var(--danger);
+  font-weight: 600;
+}
+.perfume-text .scent-tags {
+  margin-top: 2px;
+}
 .impression {
   color: var(--ink-2);
   font-size: 0.9rem;

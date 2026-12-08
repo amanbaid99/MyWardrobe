@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { App } from "./main";
+import { bottleShape } from "./Garment";
 
 const api = vi.hoisted(() => ({ rpc: vi.fn(), session: vi.fn() }));
 vi.mock("./client", () => ({
@@ -80,14 +81,20 @@ test("perfume journal records lineage, rating and how it feels", async () => {
   fireEvent.change(within(form).getByLabelText("How it feels on you"), { target: { value: "Boozy cinnamon, cosy." } });
   fireEvent.click(screen.getByRole("button", { name: "Save to wardrobe" }));
   expect(await screen.findByText("Inspired by Kilian Angels' Share")).toBeTruthy();
-  expect(screen.getByText("Boozy cinnamon, cosy.")).toBeTruthy();
   expect(screen.getAllByLabelText("4 out of 5").length).toBeGreaterThan(0);
+  // The card stays short; how it feels lives in the sheet.
+  expect(screen.queryByText("Boozy cinnamon, cosy.")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Open Khamrah" }));
+  expect((screen.getByLabelText("How it feels on you") as HTMLTextAreaElement).value).toBe("Boozy cinnamon, cosy.");
 });
 
 test("perfume layering picks from the shelf and keeps finished bottles", async () => {
   await openSample();
   fireEvent.click(screen.getAllByRole("button", { name: /Perfumes/ })[0]);
-  expect(await screen.findByText(/Dior Sauvage \(removed\)/)).toBeTruthy();
+  await screen.findByRole("heading", { name: "Perfumes" });
+  fireEvent.click(within(screen.getByRole("group", { name: "View perfumes" })).getByRole("button", { name: /Pairings/ }));
+  expect(screen.getByText("Dior Sauvage removed")).toBeTruthy();
+  fireEvent.click(within(screen.getByRole("group", { name: "View perfumes" })).getByRole("button", { name: "List" }));
   fireEvent.click(screen.getByRole("button", { name: "Open Bleu de Chanel" }));
   const form = screen.getByRole("dialog", { name: "Bleu de Chanel" });
   const picker = within(form).getAllByRole("group", { name: "Layers well with" }).at(-1)!;
@@ -97,7 +104,10 @@ test("perfume layering picks from the shelf and keeps finished bottles", async (
   // Finish Club de Nuit: Bleu's note keeps it, flagged as finished.
   fireEvent.click(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" }));
   fireEvent.click(screen.getByRole("button", { name: /Mark as finished/ }));
-  expect(await screen.findByText(/Club de Nuit Intense Man \(finished\)/)).toBeTruthy();
+  await screen.findByText("Club de Nuit Intense Man marked as finished.");
+  fireEvent.click(screen.getByRole("button", { name: "Open Bleu de Chanel" }));
+  expect(screen.getByRole("button", { name: "Remove Club de Nuit Intense Man (finished)" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
   fireEvent.click(within(screen.getByRole("group", { name: "Filter perfumes" })).getByRole("button", { name: /Finished/ }));
   expect(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
 });
@@ -285,8 +295,12 @@ async function openPerfumes() {
 
 test("perfume shelf shows wear time, scent and bottle, and filters by them", async () => {
   await openPerfumes();
-  expect(screen.getByText("105 ml · Running low")).toBeTruthy();
-  expect(screen.getAllByText("Smoky").length).toBeGreaterThan(0);
+  const cdnim = screen.getByRole("button", { name: "Open Club de Nuit Intense Man" });
+  expect(cdnim.textContent).toContain("105 ml");
+  expect(cdnim.textContent).toContain("Running low");
+  expect(cdnim.textContent).toContain("Evening");
+  // Scent tags and how it feels stay in the sheet to keep the card short.
+  expect(cdnim.textContent).not.toContain("Smoky");
   const filters = screen.getByRole("group", { name: "Filter perfumes" });
   fireEvent.click(within(filters).getByRole("button", { name: /Running low/ }));
   expect(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
@@ -326,7 +340,7 @@ test("running low adds a refill, and buying it tops up the same bottle", async (
   expect((within(form).getByLabelText("Add a refill to my buy list") as HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   expect(await screen.findByText("Bleu de Chanel saved. Refill added to your buy list.")).toBeTruthy();
-  expect(screen.getByText("100 ml · Running low")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" }).textContent).toMatch(/100 ml.*Running low/);
   // Re-opening does not offer a second refill.
   fireEvent.click(screen.getByRole("button", { name: "Open Bleu de Chanel" }));
   expect(screen.queryByLabelText("Add a refill to my buy list")).toBeNull();
@@ -342,7 +356,9 @@ test("running low adds a refill, and buying it tops up the same bottle", async (
   confirm.mockRestore();
   expect(screen.queryByRole("button", { name: "Open Bleu de Chanel" })).toBeNull();
   fireEvent.click(screen.getAllByRole("button", { name: /Perfumes/ })[0]);
-  expect(await screen.findByText("100 ml · Full")).toBeTruthy();
+  await screen.findByRole("heading", { name: "Perfumes" });
+  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" }).textContent).toContain("100 ml");
+  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" }).textContent).not.toContain("Running low");
   expect(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })).toHaveLength(1);
 });
 
@@ -412,4 +428,15 @@ test("the fragrance wheel places perfumes, suggests pairings and lets you fix a 
   fireEvent.click(within(picker).getByRole("button", { name: "Fruity" }));
   fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
   expect(await screen.findByRole("button", { name: "Club de Nuit Intense Man: Fruity. Open" })).toBeTruthy();
+});
+
+test("perfume bottles are drawn by size: thin vial, compact 50 ml, larger 100 ml, small attar", () => {
+  const vial = bottleShape("eau-de-parfum", 10);
+  const fifty = bottleShape("eau-de-parfum", 50);
+  const hundred = bottleShape("eau-de-parfum", 100);
+  const attar = bottleShape("attar", null);
+  expect(vial.w).toBeLessThan(fifty.w);
+  expect(fifty.w).toBeLessThan(hundred.w);
+  expect(vial.h).toBeGreaterThan(vial.w * 2);
+  expect(attar.h).toBeLessThan(fifty.h);
 });

@@ -96,7 +96,6 @@ export function Perfumes({
     <PerfumeCard
       key={p.item_id}
       perfume={p}
-      pairings={pairings}
       notesEnabled={notesEnabled}
       shelfEnabled={shelfEnabled}
       onOpen={onOpen}
@@ -130,7 +129,6 @@ export function Perfumes({
           <h1>Perfumes</h1>
           <p className="muted">
             {all.length} {all.length === 1 ? "bottle" : "bottles"}
-            {notesEnabled && inspired.length > 0 && ` · ${inspired.length} inspired by or cloned from another scent`}
             {canPair && pairings.length > 0 && ` · ${pairings.length} ${pairings.length === 1 ? "pairing" : "pairings"}`}
           </p>
         </div>
@@ -273,22 +271,22 @@ export function Perfumes({
   );
 }
 
+/** A compact card: what it is, what it's based on, rating, size and when to wear it. Details live in the sheet. */
 function PerfumeCard({
   perfume: p,
-  pairings,
   notesEnabled,
   shelfEnabled,
   onOpen,
   onFavourite,
 }: {
   perfume: Item;
-  pairings: Pairing[];
   notesEnabled: boolean;
   shelfEnabled: boolean;
   onOpen: (item: Item) => void;
   onFavourite?: (item: Item) => void;
 }) {
-  const partners = pairingsFor(p, pairings).filter((x) => x.verdict !== "skip");
+  const low = p.fill_level === "low" || p.fill_level === "empty";
+  const size = shelfEnabled && p.bottle_ml ? `${Number(p.bottle_ml)} ml` : "";
   return (
     <article className={isActive(p) ? "perfume" : "perfume finished"} style={tint(p)}>
       <button className="perfume-hit" onClick={() => onOpen(p)} aria-label={`Open ${p.display_name}`}>
@@ -296,44 +294,24 @@ function PerfumeCard({
           <Garment item={p} />
         </span>
         <span className="perfume-text">
-          <span className="tile-sub">{[p.brand, nice(p.subcategory)].filter(Boolean).join(" · ")}</span>
+          {p.brand && <span className="tile-sub">{p.brand}</span>}
           <span className="perfume-name">{p.display_name}</span>
-          {notesEnabled && <Stars value={p.rating} />}
-          {perfumeLineage(p) && <span className={p.is_clone ? "badge clone" : "badge"}>{perfumeLineage(p)}</span>}
-          {p.impression && <span className="impression">{p.impression}</span>}
-          {notesEnabled && partners.length > 0 && (
-            <span className="layers">
-              <b>Layers with</b>{" "}
-              {partners.map((l, n) => (
-                <span key={l.key} className={l.partnerStatus === "on shelf" ? "" : "gone"}>
-                  {n > 0 && " + "}
-                  {l.partnerName}
-                  {l.partnerStatus !== "on shelf" && ` (${l.partnerStatus === "gone" ? "removed" : "finished"})`}
-                  {l.verdict === "testing" && " (testing)"}
-                </span>
-              ))}
-            </span>
-          )}
-          {isArchived(p) && <span className="badge">Finished</span>}
-          {shelfEnabled && (timesOf(p).length > 0 || tagsOf(p).length > 0) && (
+          {perfumeLineage(p) && <span className="lineage">{perfumeLineage(p)}</span>}
+          <span className="perfume-meta">
+            {notesEnabled && p.rating ? <Stars value={p.rating} /> : null}
+            {size && <span>{size}</span>}
+            {shelfEnabled && low && <span className="low">{p.fill_level === "empty" ? "Empty" : "Running low"}</span>}
+            {isArchived(p) && <span>Finished</span>}
+          </span>
+          {shelfEnabled && timesOf(p).length > 0 && (
             <span className="scent-tags">
               {timesOf(p).map((t) => (
                 <span key={t} className="when">
                   {wearTimeLabels[t]}
                 </span>
               ))}
-              {tagsOf(p).map((t) => (
-                <span key={t}>{nice(t)}</span>
-              ))}
             </span>
           )}
-          <span className="tags">
-            {shelfEnabled && bottleSummary(p) && (
-              <span className={p.fill_level === "low" || p.fill_level === "empty" ? "low" : ""}>{bottleSummary(p)}</span>
-            )}
-            {p.formality !== "unknown" && <span>{nice(p.formality)}</span>}
-            {p.season && !["unknown", "all"].includes(p.season) && <span>{nice(p.season)}</span>}
-          </span>
         </span>
       </button>
       <FavouriteButton item={p} onToggle={onFavourite} />

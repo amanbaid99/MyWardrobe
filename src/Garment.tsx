@@ -5,7 +5,20 @@ type GarmentItem = Pick<
   Item,
   "category" | "primary_colour" | "subcategory" | "pattern"
 > &
-  Partial<Pick<Item, "sleeve_length" | "colour_hex" | "brand" | "display_name" | "notes">>;
+  Partial<Pick<Item, "sleeve_length" | "colour_hex" | "brand" | "display_name" | "notes" | "bottle_ml">>;
+
+/**
+ * Perfume bottle proportions by size, all standing on the same floor (y 182):
+ * a thin vial for samples and 10 ml travel sprays, a compact bottle around
+ * 50 ml, a larger one for 100 ml and up, and a small crystal vial for attars.
+ */
+export function bottleShape(subtype: string, ml?: number | null) {
+  if (subtype === "attar") return { w: 50, h: 62, rx: 18, capW: 16, capH: 40, neck: 8, label: false, gold: true };
+  if (ml && ml <= 20) return { w: 34, h: 118, rx: 9, capW: 18, capH: 26, neck: 6, label: true, gold: false };
+  if (ml && ml <= 60) return { w: 84, h: 88, rx: 18, capW: 28, capH: 26, neck: 10, label: true, gold: true };
+  if (ml && ml > 60) return { w: 118, h: 118, rx: 24, capW: 36, capH: 32, neck: 12, label: true, gold: true };
+  return { w: 104, h: 108, rx: 22, capW: 32, capH: 30, neck: 12, label: true, gold: true };
+}
 
 function hexToRgb(hex: string) {
   const n = parseInt(hex.replace("#", ""), 16);
@@ -729,6 +742,13 @@ export function Garment({ item }: { item: GarmentItem }) {
     case "fragrance": {
       const tall = subtype === "cologne" || subtype === "body-mist" || subtype === "deodorant";
       const liquid = shade(fill, 0.15);
+      const shape = bottleShape(subtype, item.bottle_ml);
+      const floor = 182;
+      const glassY = floor - shape.h;
+      const x = 100 - shape.w / 2;
+      const capY = glassY - shape.neck - shape.capH;
+      const capFill = shape.gold ? "#c5a344" : "#2f3133";
+      const inset = Math.max(4, shape.w * 0.06);
       art = tall ? (
         <>
           <rect x="88" y="16" width="24" height="26" rx="4" fill="#2f3133" />
@@ -745,60 +765,55 @@ export function Garment({ item }: { item: GarmentItem }) {
             strokeWidth="1.6"
           />
           <rect x="74" y="74" width="52" height="106" rx="10" fill={liquid} />
-          <rect
-            x="80"
-            y="104"
-            width="40"
-            height="30"
-            rx="3"
-            fill="#fbfaf7"
-            opacity=".9"
-          />
-          <path
-            d="M80 60 V170"
-            stroke="#fff"
-            strokeWidth="4"
-            opacity=".45"
-            strokeLinecap="round"
-          />
+          <rect x="80" y="104" width="40" height="30" rx="3" fill="#fbfaf7" opacity=".9" />
+          <path d="M80 60 V170" stroke="#fff" strokeWidth="4" opacity=".45" strokeLinecap="round" />
         </>
       ) : (
         <>
           <rect
-            x="84"
-            y="28"
-            width="32"
-            height="30"
-            rx="5"
-            fill="#c5a344"
-            stroke={shade("#c5a344", -0.3)}
+            x={100 - shape.capW / 2}
+            y={capY}
+            width={shape.capW}
+            height={shape.capH}
+            rx={subtype === "attar" ? shape.capW / 2 : 5}
+            fill={capFill}
+            stroke={shade(capFill, -0.3)}
           />
-          <rect x="94" y="56" width="12" height="12" fill="#b8b6b0" />
+          <rect x={100 - 6} y={glassY - shape.neck} width="12" height={shape.neck + 2} fill="#b8b6b0" />
           <rect
-            x="46"
-            y="66"
-            width="108"
-            height="112"
-            rx="22"
+            x={x}
+            y={glassY}
+            width={shape.w}
+            height={shape.h}
+            rx={shape.rx}
             fill="#fff"
             fillOpacity=".5"
             stroke={outline}
             strokeWidth="1.6"
           />
-          <rect x="52" y="86" width="96" height="86" rx="16" fill={liquid} />
           <rect
-            x="70"
-            y="106"
-            width="60"
-            height="34"
-            rx="4"
-            fill="#fbfaf7"
-            opacity=".9"
+            x={x + inset}
+            y={glassY + shape.h * 0.17}
+            width={shape.w - inset * 2}
+            height={shape.h * 0.78}
+            rx={Math.max(shape.rx - 6, 4)}
+            fill={liquid}
           />
+          {shape.label && (
+            <rect
+              x={100 - shape.w * 0.28}
+              y={glassY + shape.h * 0.36}
+              width={shape.w * 0.56}
+              height={Math.min(34, shape.h * 0.28)}
+              rx="3"
+              fill="#fbfaf7"
+              opacity=".9"
+            />
+          )}
           <path
-            d="M60 80 V164"
+            d={`M${x + inset + 4} ${glassY + 12} V${floor - 14}`}
             stroke="#fff"
-            strokeWidth="5"
+            strokeWidth={shape.w < 50 ? 3 : 5}
             opacity=".45"
             strokeLinecap="round"
           />
