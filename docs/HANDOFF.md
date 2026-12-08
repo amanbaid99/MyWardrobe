@@ -402,3 +402,7 @@ Owner asked to remove the perfume filters, remove the plain List view and rename
 ## List order and wear-time moves (8 December 2026)
 
 Owner asked for Gym below Day, Black Oud to night (Evening), Palermo to Festive alongside the attar, and both deodorants to Gym. Code: `wearTimes` order is now day, gym, evening, festive (drives List sections and the sheet's chips); unit test added. Data (guarded, exactly 4 rows): Black Oud evening (was evening,festive), Palermo festive (was evening), Black Oud deodorant and Emotions deodorant gym (were unset). Attar unchanged (evening,festive). Verified: build; unit/DB 36/36; UI 19/19.
+
+## Gym moved to the bottom (8 December 2026)
+
+Owner asked for Gym at the bottom. `wearTimes` order is now day, evening, festive, gym (List sections and sheet chips); order test updated. Verified: build; unit/DB 36/36; UI 19/19.
