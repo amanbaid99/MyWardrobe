@@ -64,3 +64,8 @@ test("grouping by when puts a perfume in each of its wear times", () => {
   const groups = groupByWhen([bottle("a", { wear_time: "day,gym" }), bottle("b")]);
   assert.deepEqual(groups.map((g) => [g.key, g.items.map((i) => i.item_id)]), [["day", ["a"]], ["gym", ["a"]], ["unset", ["b"]]]);
 });
+
+test("list sections run Day, Gym, Evening, Festive", () => {
+  const groups = groupByWhen([bottle("a", { wear_time: "festive" }), bottle("b", { wear_time: "evening" }), bottle("c", { wear_time: "gym" }), bottle("d", { wear_time: "day" })]);
+  assert.deepEqual(groups.map((g) => g.key), ["day", "gym", "evening", "festive"]);
+});

@@ -398,3 +398,7 @@ Verified: build; unit/DB 35/35; UI 20/20 (updated card assertions, new bottle si
 ## Perfume filters removed; List groups by when (8 December 2026)
 
 Owner asked to remove the perfume filters, remove the plain List view and rename "By when" to "List". The Perfumes page now has views List (grouped by wear time, default), By role, Wheel and Pairings, and no filter bar. Finished bottles, previously reached through a filter, show as a "Finished" section at the end of List. Without the shelf columns, List falls back to one "On your shelf" group. The `FilterBar` component and its CSS were removed (Closet keeps its own chip filters). Verified: build; unit/DB 35/35; UI 19/19 (filter tests replaced by List/Finished assertions; a bottle worn at two times appears in both groups); sample-mode screenshots at 1100px dark and 390px light, no console errors.
+
+## List order and wear-time moves (8 December 2026)
+
+Owner asked for Gym below Day, Black Oud to night (Evening), Palermo to Festive alongside the attar, and both deodorants to Gym. Code: `wearTimes` order is now day, gym, evening, festive (drives List sections and the sheet's chips); unit test added. Data (guarded, exactly 4 rows): Black Oud evening (was evening,festive), Palermo festive (was evening), Black Oud deodorant and Emotions deodorant gym (were unset). Attar unchanged (evening,festive). Verified: build; unit/DB 36/36; UI 19/19.

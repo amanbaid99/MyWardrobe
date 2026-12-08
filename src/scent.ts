@@ -7,7 +7,7 @@ import { isActive, layeringPartners, type Item } from "./domain.ts";
  * wears, how much is left) plus the time of day and the weather or month.
  */
 
-export const wearTimes = ["day", "evening", "gym", "festive"] as const;
+export const wearTimes = ["day", "gym", "evening", "festive"] as const;
 export type WearTime = (typeof wearTimes)[number];
 export const wearTimeLabels: Record<WearTime, string> = {
   day: "Day",
