@@ -394,3 +394,7 @@ Owner asked to replace their perfume notes with researched ones (asking about an
 - Cards (`PerfumeCard`): brand, name, one-line lineage, stars, size, running low/finished, wear-time chips. Impression, scent tags, layering, formality and season moved out of the card (still in the sheet, Pairings and Wheel). Header shows bottle and pairing counts only.
 - `bottleShape(subtype, ml)` in `src/Garment.tsx`: thin vial up to 20 ml, compact bottle up to 60 ml, larger above 60 ml, small crystal vial for attars, default when size unknown; all on one floor line.
 Verified: build; unit/DB 35/35; UI 20/20 (updated card assertions, new bottle size test); throwaway preview of a shelf like the owner's at 390px light and 1100px dark, no console errors.
+
+## Perfume filters removed; List groups by when (8 December 2026)
+
+Owner asked to remove the perfume filters, remove the plain List view and rename "By when" to "List". The Perfumes page now has views List (grouped by wear time, default), By role, Wheel and Pairings, and no filter bar. Finished bottles, previously reached through a filter, show as a "Finished" section at the end of List. Without the shelf columns, List falls back to one "On your shelf" group. The `FilterBar` component and its CSS were removed (Closet keeps its own chip filters). Verified: build; unit/DB 35/35; UI 19/19 (filter tests replaced by List/Finished assertions; a bottle worn at two times appears in both groups); sample-mode screenshots at 1100px dark and 390px light, no console errors.

@@ -17,7 +17,7 @@ import {
   type Role,
 } from "./pairing";
 import { bottleSummary, tagsOf, timesOf, wearTimeLabels, wearTimes, type WearTime } from "./scent";
-import { FavouriteButton, FilterBar, Segmented, Sheet, Stars, tint } from "./ui";
+import { FavouriteButton, Segmented, Sheet, Stars, tint } from "./ui";
 import { FragranceWheel } from "./Wheel";
 
 export function perfumeLineage(p: Item) {
@@ -25,10 +25,9 @@ export function perfumeLineage(p: Item) {
   return p.is_clone ? `Clone of ${p.inspired_by}` : `Inspired by ${p.inspired_by}`;
 }
 
-type View = "list" | "when" | "role" | "wheel" | "pairings";
+/** "list" groups the shelf by when each perfume is worn. */
+type View = "list" | "role" | "wheel" | "pairings";
 type Draft = { baseId: string; topId: string };
-type Filters = { show: "all" | "favourites" | "low" | "finished"; time: string; origin: string };
-const noFilters: Filters = { show: "all", time: "", origin: "" };
 
 const roleHints: Record<Role, string> = {
   pairs: "Has at least one pairing that works.",
@@ -64,33 +63,19 @@ export function Perfumes({
   onSavePerfumes?: (changed: Item[], message: string) => Promise<void>;
   now?: Date;
 }) {
-  // Filters combine across groups (one choice per group): what to show, when it's worn, where it comes from.
-  const [filters, setFilters] = useState<Filters>(noFilters);
   const [view, setView] = useState<View>("list");
   const [editing, setEditing] = useState<Pairing | Draft | null>(null);
   const newPairing = () => setEditing({ baseId: "", topId: "" });
   const bottles = items.filter((i) => i.category === "fragrance");
   const all = bottles.filter(isActive);
   const finished = bottles.filter(isArchived);
-  const originals = all.filter((p) => !p.inspired_by);
-  const inspired = all.filter((p) => p.inspired_by);
-  const low = all.filter((p) => p.fill_level === "low" || p.fill_level === "empty");
   const pairings = useMemo(() => (pairingEnabled ? pairingsOf(items) : []), [items, pairingEnabled]);
   const canPair = pairingEnabled && notesEnabled && !!onSavePerfumes;
-  const apply = (f: Filters) =>
-    (f.show === "finished" ? finished : all).filter(
-      (p) =>
-        (f.show !== "favourites" || p.favourite) &&
-        (f.show !== "low" || p.fill_level === "low" || p.fill_level === "empty") &&
-        (!f.time || timesOf(p).includes(f.time as WearTime)) &&
-        (!f.origin || (f.origin === "inspired") === !!p.inspired_by),
-    );
-  /** How many bottles a choice would show, given the other groups' choices. */
-  const countIf = (patch: Partial<Filters>) => apply({ ...filters, ...patch }).length;
-  const shown = apply(filters).sort(
-    (a, b) => (b.rating || 0) - (a.rating || 0) || a.display_name.localeCompare(b.display_name),
-  );
-  const filtered = filters.show !== "all" || !!filters.time || !!filters.origin;
+  const byRating = (a: Item, b: Item) => (b.rating || 0) - (a.rating || 0) || a.display_name.localeCompare(b.display_name);
+  const shown = [...all].sort(byRating);
+  const finishedGroup = finished.length
+    ? [{ key: "finished", title: "Finished", hint: "", items: [...finished].sort(byRating) }]
+    : [];
 
   const card = (p: Item) => (
     <PerfumeCard
@@ -104,13 +89,20 @@ export function Perfumes({
   );
 
   const groups =
-    view === "when"
-      ? groupByWhen(shown).map((g) => ({
-          key: g.key,
-          title: g.key === "unset" ? "No wear time set" : wearTimeLabels[g.key as WearTime],
-          hint: "",
-          items: g.items,
-        }))
+    view === "list"
+      ? [
+          ...(shelfEnabled
+            ? groupByWhen(shown).map((g) => ({
+                key: g.key,
+                title: g.key === "unset" ? "No wear time set" : wearTimeLabels[g.key as WearTime],
+                hint: "",
+                items: g.items,
+              }))
+            : shown.length
+              ? [{ key: "all", title: "On your shelf", hint: "", items: shown }]
+              : []),
+          ...finishedGroup,
+        ]
       : view === "role"
         ? (["pairs", "testing", "alone"] as Role[])
             .map((r) => ({
@@ -154,51 +146,9 @@ export function Perfumes({
           onChange={(v) => setView(v as View)}
           options={[
             { value: "list", label: "List" },
-            ...(shelfEnabled ? [{ value: "when", label: "By when" }] : []),
             ...(canPair ? [{ value: "role", label: "By role" }] : []),
             { value: "wheel", label: "Wheel" },
             ...(canPair ? [{ value: "pairings", label: "Pairings", count: pairings.length }] : []),
-          ]}
-        />
-      )}
-      {view !== "pairings" && view !== "wheel" && all.length + finished.length > 0 && notesEnabled && (
-        <FilterBar
-          label="Filter perfumes"
-          onClear={filtered ? () => setFilters(noFilters) : undefined}
-          groups={[
-            {
-              label: "Show",
-              value: filters.show,
-              onChange: (v) => setFilters({ ...filters, show: (v || "all") as Filters["show"] }),
-              options: [
-                { value: "all", label: "All", count: countIf({ show: "all" }) },
-                { value: "favourites", label: "Favourites", icon: "heart", count: countIf({ show: "favourites" }) },
-                ...(low.length ? [{ value: "low", label: "Running low", count: countIf({ show: "low" }) }] : []),
-                ...(finished.length ? [{ value: "finished", label: "Finished", count: countIf({ show: "finished" }) }] : []),
-              ],
-            },
-            {
-              label: "When",
-              value: filters.time,
-              toggle: true,
-              onChange: (v) => setFilters({ ...filters, time: v }),
-              options: wearTimes
-                .filter((t) => all.some((p) => timesOf(p).includes(t)))
-                .map((t) => ({ value: t, label: wearTimeLabels[t], count: countIf({ time: t }) })),
-            },
-            {
-              label: "Origin",
-              value: filters.origin,
-              toggle: true,
-              onChange: (v) => setFilters({ ...filters, origin: v }),
-              options:
-                originals.length && inspired.length
-                  ? [
-                      { value: "originals", label: "Originals", count: countIf({ origin: "originals" }) },
-                      { value: "inspired", label: "Clones & inspired", count: countIf({ origin: "inspired" }) },
-                    ]
-                  : [],
-            },
           ]}
         />
       )}
@@ -231,17 +181,10 @@ export function Perfumes({
           onOpen={onOpen}
           onTry={canPair ? (idea) => setEditing({ baseId: idea.base.item_id, topId: idea.top.item_id }) : undefined}
         />
-      ) : shown.length === 0 ? (
+      ) : groups.length === 0 ? (
         <div className="empty small">
-          <p className="muted">{filtered ? "No perfumes match these filters." : "Nothing here yet."}</p>
-          {filtered && (
-            <button className="link" onClick={() => setFilters(noFilters)}>
-              Clear filters
-            </button>
-          )}
+          <p className="muted">Nothing here yet.</p>
         </div>
-      ) : view === "list" ? (
-        <div className="perfume-list">{shown.map(card)}</div>
       ) : (
         groups.map((g) => (
           <section key={g.key} className="group" aria-label={g.title}>

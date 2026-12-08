@@ -303,61 +303,6 @@ legend {
     mask-image: none;
   }
 }
-/* Grouped filters: labelled groups split by hairlines; scrolls on phones, wraps on desktop. */
-.filter-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px 22px;
-  margin: -4px -16px 0;
-  padding: 2px 16px 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 32px), transparent);
-}
-.filter-bar::-webkit-scrollbar {
-  display: none;
-}
-.filter-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-.filter-label {
-  margin-right: 2px;
-  color: var(--ink-3);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.filter-clear {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-.filter-clear .icon {
-  width: 14px;
-  height: 14px;
-}
-@media (min-width: 900px) {
-  .filter-bar {
-    flex-wrap: wrap;
-    margin: -4px 0 0;
-    padding: 2px 0 4px;
-    mask-image: none;
-    overflow: visible;
-  }
-}
 /* View switcher: one track, equal segments. */
 .segmented {
   display: flex;

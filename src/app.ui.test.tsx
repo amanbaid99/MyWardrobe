@@ -95,7 +95,7 @@ test("perfume layering picks from the shelf and keeps finished bottles", async (
   fireEvent.click(within(screen.getByRole("group", { name: "View perfumes" })).getByRole("button", { name: /Pairings/ }));
   expect(screen.getByText("Dior Sauvage removed")).toBeTruthy();
   fireEvent.click(within(screen.getByRole("group", { name: "View perfumes" })).getByRole("button", { name: "List" }));
-  fireEvent.click(screen.getByRole("button", { name: "Open Bleu de Chanel" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0]);
   const form = screen.getByRole("dialog", { name: "Bleu de Chanel" });
   const picker = within(form).getAllByRole("group", { name: "Layers well with" }).at(-1)!;
   fireEvent.click(within(picker).getByRole("button", { name: "Club de Nuit Intense Man" }));
@@ -105,11 +105,10 @@ test("perfume layering picks from the shelf and keeps finished bottles", async (
   fireEvent.click(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" }));
   fireEvent.click(screen.getByRole("button", { name: /Mark as finished/ }));
   await screen.findByText("Club de Nuit Intense Man marked as finished.");
-  fireEvent.click(screen.getByRole("button", { name: "Open Bleu de Chanel" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0]);
   expect(screen.getByRole("button", { name: "Remove Club de Nuit Intense Man (finished)" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
-  fireEvent.click(within(screen.getByRole("group", { name: "Filter perfumes" })).getByRole("button", { name: /Finished/ }));
-  expect(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Finished" })).getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
 });
 
 test("buy list adds wishes with price and moves bought items into the closet", async () => {
@@ -293,7 +292,7 @@ async function openPerfumes() {
   await screen.findByRole("heading", { name: "Perfumes" });
 }
 
-test("perfume shelf shows wear time, scent and bottle, and filters by them", async () => {
+test("perfume shelf shows wear time and bottle on a short card", async () => {
   await openPerfumes();
   const cdnim = screen.getByRole("button", { name: "Open Club de Nuit Intense Man" });
   expect(cdnim.textContent).toContain("105 ml");
@@ -301,55 +300,27 @@ test("perfume shelf shows wear time, scent and bottle, and filters by them", asy
   expect(cdnim.textContent).toContain("Evening");
   // Scent tags and how it feels stay in the sheet to keep the card short.
   expect(cdnim.textContent).not.toContain("Smoky");
-  const filters = screen.getByRole("group", { name: "Filter perfumes" });
-  fireEvent.click(within(filters).getByRole("button", { name: /Running low/ }));
-  expect(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Open Bleu de Chanel" })).toBeNull();
-  fireEvent.click(within(filters).getByRole("button", { name: /^All/ }));
-  fireEvent.click(within(filters).getByRole("button", { name: /^Day/ }));
-  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeNull();
-});
-
-test("perfume filters combine across groups and clear together", async () => {
-  await openPerfumes();
-  const filters = screen.getByRole("group", { name: "Filter perfumes" });
-  fireEvent.click(within(within(filters).getByRole("group", { name: "When" })).getByRole("button", { name: /^Evening/ }));
-  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
-  fireEvent.click(within(within(filters).getByRole("group", { name: "Show" })).getByRole("button", { name: /Favourites/ }));
-  expect(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Open Bleu de Chanel" })).toBeNull();
-  // Day has no favourites, so it is shown as 0 and disabled.
-  const day = within(within(filters).getByRole("group", { name: "When" })).getByRole("button", { name: /^Day/ });
-  expect(day.textContent).toBe("Day0");
-  expect(day.hasAttribute("disabled")).toBe(true);
-  // Tapping the chosen time again clears just that group.
-  fireEvent.click(within(within(filters).getByRole("group", { name: "When" })).getByRole("button", { name: /^Evening/ }));
-  expect(within(filters).getByRole("button", { name: /^Evening/ }).getAttribute("aria-pressed")).toBe("false");
-  fireEvent.click(within(filters).getByRole("button", { name: "Clear" }));
-  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
-  expect(within(filters).queryByRole("button", { name: "Clear" })).toBeNull();
 });
 
 test("running low adds a refill, and buying it tops up the same bottle", async () => {
   await openPerfumes();
-  fireEvent.click(screen.getByRole("button", { name: "Open Bleu de Chanel" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0]);
   const form = screen.getByRole("dialog", { name: "Bleu de Chanel" });
   fireEvent.click(within(within(form).getByRole("group", { name: "When do you wear it?" })).getByRole("button", { name: "Festive" }));
   fireEvent.click(within(within(form).getByRole("group", { name: "How much is left" })).getByRole("button", { name: "Running low" }));
   expect((within(form).getByLabelText("Add a refill to my buy list") as HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
   expect(await screen.findByText("Bleu de Chanel saved. Refill added to your buy list.")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" }).textContent).toMatch(/100 ml.*Running low/);
+  expect(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0].textContent).toMatch(/100 ml.*Running low/);
   // Re-opening does not offer a second refill.
-  fireEvent.click(screen.getByRole("button", { name: "Open Bleu de Chanel" }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0]);
   expect(screen.queryByLabelText("Add a refill to my buy list")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
   fireEvent.click(screen.getAllByRole("button", { name: /Buy list/ })[0]);
   await screen.findByRole("heading", { name: "Buy list" });
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-  const card = screen.getByRole("button", { name: "Open Bleu de Chanel" }).closest("article")!;
+  const card = screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0].closest("article")!;
   fireEvent.click(within(card as HTMLElement).getByRole("button", { name: /Bought it/ }));
   expect(await screen.findByText("Bleu de Chanel topped up and taken off your buy list.")).toBeTruthy();
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining("already have Bleu de Chanel"));
@@ -357,16 +328,19 @@ test("running low adds a refill, and buying it tops up the same bottle", async (
   expect(screen.queryByRole("button", { name: "Open Bleu de Chanel" })).toBeNull();
   fireEvent.click(screen.getAllByRole("button", { name: /Perfumes/ })[0]);
   await screen.findByRole("heading", { name: "Perfumes" });
-  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" }).textContent).toContain("100 ml");
-  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" }).textContent).not.toContain("Running low");
-  expect(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0].textContent).toContain("100 ml");
+  expect(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0].textContent).not.toContain("Running low");
+  // Topped up, not duplicated: still two bottles on the shelf.
+  expect(screen.getByText(/^2 bottles/)).toBeTruthy();
 });
 
 
-test("perfumes group by when and by role", async () => {
+test("the perfume list groups by when, with no filter bar, and by role", async () => {
   await openPerfumes();
   const views = screen.getByRole("group", { name: "View perfumes" });
-  fireEvent.click(within(views).getByRole("button", { name: "By when" }));
+  expect(within(views).getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe("true");
+  expect(within(views).queryByRole("button", { name: "By when" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Filter perfumes" })).toBeNull();
   const evening = screen.getByRole("region", { name: "Evening" });
   expect(within(evening).getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
   expect(within(evening).getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
