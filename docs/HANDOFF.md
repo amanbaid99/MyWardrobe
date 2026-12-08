@@ -379,3 +379,10 @@ Owner's iPhone screenshot showed bottles in the same family overlapping (Dusk Ti
 ## Attar placed (8 December 2026)
 
 Owner described the Swiss Arabian attar as dense, evening, spicy and oudy, strong but not overpowering. Guarded single-row update (only where its family, scent tags were blank and wear time was "festive"): family Woody Amber, scent tags spicy,oud, wear time evening,festive, impression filled from their words. All 8 perfumes and attars are now placed on the wheel; deodorants untouched. No code change.
+
+## Perfume filters regrouped (8 December 2026)
+
+Owner shared a dark-mode desktop screenshot asking to improve the filters. Problems: the selected view segment was darker than its track in dark mode, filters of different kinds sat in one look-alike row and could only be used one at a time, and every chip had a count bubble. Changes:
+- New `FilterBar` in `src/ui.tsx`: labelled groups (Show: All, Favourites, Running low, Finished; When: wear times present on the shelf; Origin: Originals, Clones & inspired, only when both exist). One choice per group, combined across groups; tapping the chosen When/Origin again clears that group; a Clear button appears first when anything is filtered. Counts show what each choice would give with the other groups applied; zero-result choices are disabled. Empty results offer "Clear filters". Scrolls with edge fade on phones, wraps on desktop.
+- Chip counts are plain muted numbers (no bubbles) across the app. Segmented switcher uses `--seg-track`/`--seg-on` tokens so the selected view is lighter than the track in dark mode.
+Verified: build; unit/DB 35/35; UI 19/19 (new: combining, disabled zero choice, toggle off, Clear); sample-mode screenshots at 1280px dark and light and 390px dark, no console errors, no horizontal scroll.

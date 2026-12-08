@@ -28,6 +28,8 @@
   /* Geist, matching the owner's other app. */
   --font: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Fragrance wheel families. */
+  --seg-track: #ebe6de;
+  --seg-on: #ffffff;
   --fam-fresh: #4f9a86;
   --fam-floral: #c4718f;
   --fam-amber: #cf8d38;
@@ -53,6 +55,8 @@
     --tint-mix: 30%;
     --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
     --shadow-lg: 0 24px 60px rgb(0 0 0 / 55%);
+    --seg-track: #1b1917;
+    --seg-on: #3a3531;
     --fam-fresh: #6cbaa5;
     --fam-floral: #e295af;
     --fam-amber: #e6a955;
@@ -78,6 +82,8 @@
   --tint-mix: 30%;
   --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
   --shadow-lg: 0 24px 60px rgb(0 0 0 / 55%);
+  --seg-track: #1b1917;
+  --seg-on: #3a3531;
   --fam-fresh: #6cbaa5;
   --fam-floral: #e295af;
   --fam-amber: #e6a955;
@@ -297,13 +303,69 @@ legend {
     mask-image: none;
   }
 }
+/* Grouped filters: labelled groups split by hairlines; scrolls on phones, wraps on desktop. */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px 22px;
+  margin: -4px -16px 0;
+  padding: 2px 16px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 32px), transparent);
+}
+.filter-bar::-webkit-scrollbar {
+  display: none;
+}
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.filter-label {
+  margin-right: 2px;
+  color: var(--ink-3);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.filter-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.filter-clear .icon {
+  width: 14px;
+  height: 14px;
+}
+@media (min-width: 900px) {
+  .filter-bar {
+    flex-wrap: wrap;
+    margin: -4px 0 0;
+    padding: 2px 0 4px;
+    mask-image: none;
+    overflow: visible;
+  }
+}
 /* View switcher: one track, equal segments. */
 .segmented {
   display: flex;
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--seg-track);
+  border: 1px solid var(--line);
   max-width: 560px;
 }
 .segmented button {
@@ -323,7 +385,7 @@ legend {
   white-space: nowrap;
 }
 .segmented button.on {
-  background: var(--surface);
+  background: var(--seg-on);
   color: var(--ink);
   font-weight: 600;
   box-shadow: 0 1px 2px rgb(38 34 30 / 10%), 0 2px 8px rgb(38 34 30 / 8%);
@@ -381,12 +443,13 @@ legend {
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 .chip small {
-  min-width: 18px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 0.72rem;
-  text-align: center;
+  color: var(--ink-3);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chip:disabled {
+  opacity: 0.4;
 }
 .chip.on {
   background: var(--accent-soft);
@@ -395,8 +458,8 @@ legend {
   font-weight: 600;
 }
 .chip.on small {
-  background: var(--accent);
-  color: var(--surface);
+  color: inherit;
+  opacity: 0.75;
 }
 @media (hover: hover) {
   .chip:not(.on):hover {

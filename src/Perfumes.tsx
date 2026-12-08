@@ -17,7 +17,7 @@ import {
   type Role,
 } from "./pairing";
 import { bottleSummary, tagsOf, timesOf, wearTimeLabels, wearTimes, type WearTime } from "./scent";
-import { ChipRow, FavouriteButton, Segmented, Sheet, Stars, tint } from "./ui";
+import { FavouriteButton, FilterBar, Segmented, Sheet, Stars, tint } from "./ui";
 import { FragranceWheel } from "./Wheel";
 
 export function perfumeLineage(p: Item) {
@@ -27,6 +27,8 @@ export function perfumeLineage(p: Item) {
 
 type View = "list" | "when" | "role" | "wheel" | "pairings";
 type Draft = { baseId: string; topId: string };
+type Filters = { show: "all" | "favourites" | "low" | "finished"; time: string; origin: string };
+const noFilters: Filters = { show: "all", time: "", origin: "" };
 
 const roleHints: Record<Role, string> = {
   pairs: "Has at least one pairing that works.",
@@ -62,7 +64,8 @@ export function Perfumes({
   onSavePerfumes?: (changed: Item[], message: string) => Promise<void>;
   now?: Date;
 }) {
-  const [filter, setFilter] = useState("all");
+  // Filters combine across groups (one choice per group): what to show, when it's worn, where it comes from.
+  const [filters, setFilters] = useState<Filters>(noFilters);
   const [view, setView] = useState<View>("list");
   const [editing, setEditing] = useState<Pairing | Draft | null>(null);
   const newPairing = () => setEditing({ baseId: "", topId: "" });
@@ -74,22 +77,20 @@ export function Perfumes({
   const low = all.filter((p) => p.fill_level === "low" || p.fill_level === "empty");
   const pairings = useMemo(() => (pairingEnabled ? pairingsOf(items) : []), [items, pairingEnabled]);
   const canPair = pairingEnabled && notesEnabled && !!onSavePerfumes;
-  const timeCounts = wearTimes.map((t) => [t, all.filter((p) => timesOf(p).includes(t)).length] as const);
-  const shown = (
-    filter.startsWith("time:")
-      ? all.filter((p) => timesOf(p).includes(filter.slice(5) as never))
-      : filter === "low"
-        ? low
-        : filter === "finished"
-      ? finished
-      : filter === "favourites"
-      ? all.filter((p) => p.favourite)
-      : filter === "originals"
-        ? originals
-        : filter === "inspired"
-          ? inspired
-          : all
-  ).sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.display_name.localeCompare(b.display_name));
+  const apply = (f: Filters) =>
+    (f.show === "finished" ? finished : all).filter(
+      (p) =>
+        (f.show !== "favourites" || p.favourite) &&
+        (f.show !== "low" || p.fill_level === "low" || p.fill_level === "empty") &&
+        (!f.time || timesOf(p).includes(f.time as WearTime)) &&
+        (!f.origin || (f.origin === "inspired") === !!p.inspired_by),
+    );
+  /** How many bottles a choice would show, given the other groups' choices. */
+  const countIf = (patch: Partial<Filters>) => apply({ ...filters, ...patch }).length;
+  const shown = apply(filters).sort(
+    (a, b) => (b.rating || 0) - (a.rating || 0) || a.display_name.localeCompare(b.display_name),
+  );
+  const filtered = filters.show !== "all" || !!filters.time || !!filters.origin;
 
   const card = (p: Item) => (
     <PerfumeCard
@@ -163,20 +164,43 @@ export function Perfumes({
         />
       )}
       {view !== "pairings" && view !== "wheel" && all.length + finished.length > 0 && notesEnabled && (
-        <ChipRow
+        <FilterBar
           label="Filter perfumes"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: "all", label: "All", count: all.length },
-            { value: "favourites", label: "Favourites", icon: "heart" },
-            { value: "originals", label: "Originals", count: originals.length },
-            ...timeCounts
-              .filter(([, n]) => n > 0)
-              .map(([t, n]) => ({ value: `time:${t}`, label: wearTimeLabels[t], count: n })),
-            { value: "inspired", label: "Clones & inspired", count: inspired.length },
-            ...(low.length ? [{ value: "low", label: "Running low", count: low.length }] : []),
-            ...(finished.length ? [{ value: "finished", label: "Finished", count: finished.length }] : []),
+          onClear={filtered ? () => setFilters(noFilters) : undefined}
+          groups={[
+            {
+              label: "Show",
+              value: filters.show,
+              onChange: (v) => setFilters({ ...filters, show: (v || "all") as Filters["show"] }),
+              options: [
+                { value: "all", label: "All", count: countIf({ show: "all" }) },
+                { value: "favourites", label: "Favourites", icon: "heart", count: countIf({ show: "favourites" }) },
+                ...(low.length ? [{ value: "low", label: "Running low", count: countIf({ show: "low" }) }] : []),
+                ...(finished.length ? [{ value: "finished", label: "Finished", count: countIf({ show: "finished" }) }] : []),
+              ],
+            },
+            {
+              label: "When",
+              value: filters.time,
+              toggle: true,
+              onChange: (v) => setFilters({ ...filters, time: v }),
+              options: wearTimes
+                .filter((t) => all.some((p) => timesOf(p).includes(t)))
+                .map((t) => ({ value: t, label: wearTimeLabels[t], count: countIf({ time: t }) })),
+            },
+            {
+              label: "Origin",
+              value: filters.origin,
+              toggle: true,
+              onChange: (v) => setFilters({ ...filters, origin: v }),
+              options:
+                originals.length && inspired.length
+                  ? [
+                      { value: "originals", label: "Originals", count: countIf({ origin: "originals" }) },
+                      { value: "inspired", label: "Clones & inspired", count: countIf({ origin: "inspired" }) },
+                    ]
+                  : [],
+            },
           ]}
         />
       )}
@@ -211,7 +235,12 @@ export function Perfumes({
         />
       ) : shown.length === 0 ? (
         <div className="empty small">
-          <p className="muted">Nothing here yet.</p>
+          <p className="muted">{filtered ? "No perfumes match these filters." : "Nothing here yet."}</p>
+          {filtered && (
+            <button className="link" onClick={() => setFilters(noFilters)}>
+              Clear filters
+            </button>
+          )}
         </div>
       ) : view === "list" ? (
         <div className="perfume-list">{shown.map(card)}</div>

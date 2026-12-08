@@ -291,9 +291,30 @@ test("perfume shelf shows wear time, scent and bottle, and filters by them", asy
   fireEvent.click(within(filters).getByRole("button", { name: /Running low/ }));
   expect(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Open Bleu de Chanel" })).toBeNull();
+  fireEvent.click(within(filters).getByRole("button", { name: /^All/ }));
   fireEvent.click(within(filters).getByRole("button", { name: /^Day/ }));
   expect(screen.getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeNull();
+});
+
+test("perfume filters combine across groups and clear together", async () => {
+  await openPerfumes();
+  const filters = screen.getByRole("group", { name: "Filter perfumes" });
+  fireEvent.click(within(within(filters).getByRole("group", { name: "When" })).getByRole("button", { name: /^Evening/ }));
+  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
+  fireEvent.click(within(within(filters).getByRole("group", { name: "Show" })).getByRole("button", { name: /Favourites/ }));
+  expect(screen.getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Open Bleu de Chanel" })).toBeNull();
+  // Day has no favourites, so it is shown as 0 and disabled.
+  const day = within(within(filters).getByRole("group", { name: "When" })).getByRole("button", { name: /^Day/ });
+  expect(day.textContent).toBe("Day0");
+  expect(day.hasAttribute("disabled")).toBe(true);
+  // Tapping the chosen time again clears just that group.
+  fireEvent.click(within(within(filters).getByRole("group", { name: "When" })).getByRole("button", { name: /^Evening/ }));
+  expect(within(filters).getByRole("button", { name: /^Evening/ }).getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(within(filters).getByRole("button", { name: "Clear" }));
+  expect(screen.getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
+  expect(within(filters).queryByRole("button", { name: "Clear" })).toBeNull();
 });
 
 test("running low adds a refill, and buying it tops up the same bottle", async () => {
