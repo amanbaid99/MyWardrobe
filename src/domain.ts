@@ -475,6 +475,7 @@ const sampleRows: SampleRow[] = [
       impression: "Clean, woody, works everywhere. My safe office pick.",
       wear_time: "day,evening",
       scent_tags: "fresh,citrus,woody",
+      style_tags: "family:woods",
       bottle_ml: 100,
       fill_level: "half",
     },

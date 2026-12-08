@@ -361,3 +361,13 @@ Owner wanted to experiment with layering: see the shelf listed and grouped, and 
 - The outfit builder's scent partner ignores Testing and Didn't work pairings.
 - `main.tsx` `savePerfumes` saves the one or two bottles a pairing change touches through `wardrobe_save_item`.
 Verified: build; unit/DB 30/30; UI 17/17 (grouping views; edit with note; duplicate refused; delete); sample-mode screenshots at 390px, no console errors, no horizontal scroll. Not verified signed in on production.
+
+## Fragrance wheel and filter chip redesign (8 December 2026)
+
+Owner asked for a fragrance wheel showing where each perfume and attar sits (no deodorants), and for the filter chips to look better.
+- `src/wheel.ts`: the 14 families of the perfumers' wheel in order (Floral, Soft Floral, Floral Amber, Soft Amber, Amber, Woody Amber, Woods, Mossy Woods, Dry Woods, Aromatic, Citrus, Water, Green, Fruity) in four groups. The chosen family is stored as a `family:<key>` token in the item's existing free-text `style_tags` column (≤200 chars, saved by `wardrobe_save_item`, unused for perfumes), so no migration. Without a choice the family is estimated from scent tags and shown as "estimated". `onWheel` keeps active, non-deodorant fragrances (attars included). `pairingIdeas` suggests untried pairs: fresh top over an amber/woody base ("Contrast") or neighbours within two steps ("Blend"), skipping recorded pairs, same family and two clones of the same scent. Tests in `src/wheel.test.ts`.
+- `src/Wheel.tsx`: SVG wheel with a dot per bottle (tap to open; dashed ring = estimated), group legend, "Pairings to try" with "Try this pairing" opening the pairing sheet prefilled, and "Where each one sits" by family, plus "Not placed yet".
+- Item sheet: "Family on the fragrance wheel" picker (grouped chips; tap again to clear) for non-deodorant perfumes.
+- UI: new `Segmented` view switcher (List, By when, By role, Wheel, Pairings) distinct from filters. Filter chips (all pages via `.chip`) are now smaller, outlined, with a soft accent fill and count badge when on, and the row fades at the edges on phones to show it scrolls (wraps on desktop).
+- Production data (guarded, exactly 7 rows, only blank `style_tags` on the owner's active perfumes): 24th Eve Amber, Black Oud Woody Amber, Dusk Till Dawn and Palermo Soft Amber, Illusion Citrus, Tres Nuit Green, West Coast Aromatic. Swiss Arabian attar left unplaced: the owner needs to say which attar it is. Deodorants untouched.
+Verified: build; unit/DB 35/35; UI 18/18; sample-mode screenshots at 390px light and dark and 1280px desktop, no console errors, no horizontal scroll. Not verified signed in on production.

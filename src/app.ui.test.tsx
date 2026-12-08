@@ -374,3 +374,21 @@ test("pairings can be created, edited with notes, and deleted", async () => {
   confirm.mockRestore();
   expect(screen.queryByRole("article", { name: "Club de Nuit Intense Man + Dior Sauvage" })).toBeNull();
 });
+
+test("the fragrance wheel places perfumes, suggests pairings and lets you fix a family", async () => {
+  await openPerfumes();
+  fireEvent.click(within(screen.getByRole("group", { name: "View perfumes" })).getByRole("button", { name: "Wheel" }));
+  expect(screen.getByRole("img", { name: "Fragrance wheel with your perfumes" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Bleu de Chanel: Woods. Open" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Club de Nuit Intense Man: Dry Woods (estimated). Open" })).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "Filter perfumes" })).toBeNull();
+
+  // Fix the estimated one in place from its sheet.
+  fireEvent.click(within(screen.getByRole("region", { name: "Where each perfume sits" })).getByRole("button", { name: /Club de Nuit Intense Man/ }));
+  const form = screen.getByRole("dialog", { name: "Club de Nuit Intense Man" });
+  const picker = within(form).getByRole("group", { name: "Family on the fragrance wheel" });
+  expect(picker.textContent).toMatch(/Estimated from its scent: Dry Woods/);
+  fireEvent.click(within(picker).getByRole("button", { name: "Fruity" }));
+  fireEvent.click(within(form).getByRole("button", { name: "Save changes" }));
+  expect(await screen.findByRole("button", { name: "Club de Nuit Intense Man: Fruity. Open" })).toBeTruthy();
+});

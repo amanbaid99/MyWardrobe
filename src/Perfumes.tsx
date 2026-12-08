@@ -17,14 +17,16 @@ import {
   type Role,
 } from "./pairing";
 import { bottleSummary, tagsOf, timesOf, wearTimeLabels, wearTimes, type WearTime } from "./scent";
-import { ChipRow, FavouriteButton, Sheet, Stars, tint } from "./ui";
+import { ChipRow, FavouriteButton, Segmented, Sheet, Stars, tint } from "./ui";
+import { FragranceWheel } from "./Wheel";
 
 export function perfumeLineage(p: Item) {
   if (!p.inspired_by) return "";
   return p.is_clone ? `Clone of ${p.inspired_by}` : `Inspired by ${p.inspired_by}`;
 }
 
-type View = "list" | "when" | "role" | "pairings";
+type View = "list" | "when" | "role" | "wheel" | "pairings";
+type Draft = { baseId: string; topId: string };
 
 const roleHints: Record<Role, string> = {
   pairs: "Has at least one pairing that works.",
@@ -62,7 +64,8 @@ export function Perfumes({
 }) {
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<View>("list");
-  const [editing, setEditing] = useState<Pairing | "new" | null>(null);
+  const [editing, setEditing] = useState<Pairing | Draft | null>(null);
+  const newPairing = () => setEditing({ baseId: "", topId: "" });
   const bottles = items.filter((i) => i.category === "fragrance");
   const all = bottles.filter(isActive);
   const finished = bottles.filter(isArchived);
@@ -131,7 +134,7 @@ export function Perfumes({
           </p>
         </div>
         {view === "pairings" ? (
-          <button className="primary" onClick={() => setEditing("new")} disabled={all.length < 2}>
+          <button className="primary" onClick={newPairing} disabled={all.length < 2}>
             <Icon name="plus" /> New pairing
           </button>
         ) : (
@@ -146,23 +149,20 @@ export function Perfumes({
         </p>
       )}
       {notesEnabled && all.length + finished.length > 0 && (
-        <ChipRow
+        <Segmented
           label="View perfumes"
           value={view}
           onChange={(v) => setView(v as View)}
           options={[
             { value: "list", label: "List" },
             ...(shelfEnabled ? [{ value: "when", label: "By when" }] : []),
-            ...(canPair
-              ? [
-                  { value: "role", label: "By role" },
-                  { value: "pairings", label: "Pairings", count: pairings.length },
-                ]
-              : []),
+            ...(canPair ? [{ value: "role", label: "By role" }] : []),
+            { value: "wheel", label: "Wheel" },
+            ...(canPair ? [{ value: "pairings", label: "Pairings", count: pairings.length }] : []),
           ]}
         />
       )}
-      {view !== "pairings" && all.length + finished.length > 0 && notesEnabled && (
+      {view !== "pairings" && view !== "wheel" && all.length + finished.length > 0 && notesEnabled && (
         <ChipRow
           label="Filter perfumes"
           value={filter}
@@ -195,12 +195,19 @@ export function Perfumes({
         <PairingList
           pairings={pairings}
           canAdd={all.length >= 2}
-          onNew={() => setEditing("new")}
+          onNew={newPairing}
           onEdit={setEditing}
           onDelete={async (p) => {
             if (!onSavePerfumes || !confirm(`Delete the pairing ${p.base.display_name} + ${p.top.name}?`)) return;
             await onSavePerfumes(deletePairing(items, p), `${p.base.display_name} + ${p.top.name} deleted.`);
           }}
+        />
+      ) : view === "wheel" ? (
+        <FragranceWheel
+          items={items}
+          pairedKeys={new Set(pairings.map((p) => p.key))}
+          onOpen={onOpen}
+          onTry={canPair ? (idea) => setEditing({ baseId: idea.base.item_id, topId: idea.top.item_id }) : undefined}
         />
       ) : shown.length === 0 ? (
         <div className="empty small">
@@ -224,7 +231,8 @@ export function Perfumes({
       {editing && onSavePerfumes && (
         <PairingSheet
           items={items}
-          editing={editing === "new" ? null : editing}
+          editing={"key" in editing ? editing : null}
+          initial={"key" in editing ? undefined : editing}
           onClose={() => setEditing(null)}
           onSave={async (changed, message) => {
             await onSavePerfumes(changed, message);
@@ -406,16 +414,18 @@ function PairingList({
 function PairingSheet({
   items,
   editing,
+  initial,
   onClose,
   onSave,
 }: {
   items: Item[];
   editing: Pairing | null;
+  initial?: Draft;
   onClose: () => void;
   onSave: (changed: Item[], message: string) => Promise<void>;
 }) {
-  const [baseId, setBaseId] = useState(editing?.base.item_id || "");
-  const [topId, setTopId] = useState(editing?.top.item_id || "");
+  const [baseId, setBaseId] = useState(editing?.base.item_id || initial?.baseId || "");
+  const [topId, setTopId] = useState(editing?.top.item_id || initial?.topId || "");
   const [verdict, setVerdict] = useState<PairVerdict>(editing?.verdict || "testing");
   const [when, setWhen] = useState<WearTime | "">(editing?.when || "");
   const [note, setNote] = useState(editing?.note || "");

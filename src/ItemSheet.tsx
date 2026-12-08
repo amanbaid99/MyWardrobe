@@ -23,6 +23,7 @@ import { Icon } from "./Icon";
 import { isActive, layeringPartners, type LayerRef } from "./domain";
 import { fillLabels, fillLevels, refillListed, scentTags, tagsOf, timesOf, toggleIn, wearTimeLabels, wearTimes } from "./scent";
 import { Sheet, Stars, tint } from "./ui";
+import { chosenFamily, estimateFamily, familyByKey, familyGroups, families, groupLabels, withFamily } from "./wheel";
 
 type Step = "start" | "analysing" | "form";
 
@@ -487,6 +488,7 @@ export function ItemSheet({
                               })}
                             </div>
                           </fieldset>
+                          {draft.subcategory !== "deodorant" && <FamilyPicker draft={draft} onChange={(next) => set({ style_tags: next.style_tags })} />}
                           <fieldset>
                             <legend>How much is left?</legend>
                             <Chips
@@ -700,6 +702,44 @@ function LayerPicker({
       <p className="muted small">
         Saved by name, so this note stays even after a bottle runs out.
       </p>
+    </fieldset>
+  );
+}
+
+/** Where the perfume sits on the fragrance wheel; tap the chosen family again to clear it. */
+function FamilyPicker({ draft, onChange }: { draft: Item; onChange: (next: Item) => void }) {
+  const chosen = chosenFamily(draft);
+  const guess = chosen ? "" : estimateFamily(draft);
+  return (
+    <fieldset>
+      <legend>Family on the fragrance wheel</legend>
+      <p className="muted small">
+        {chosen
+          ? `${familyByKey[chosen].label}: ${familyByKey[chosen].blurb}.`
+          : guess
+            ? `Estimated from its scent: ${familyByKey[guess].label}. Pick one to fix it in place.`
+            : "Not placed yet. Pick the family it belongs to."}
+      </p>
+      {familyGroups.map((g) => (
+        <div key={g} className="family-pick">
+          <small className={`family-pick-label ${g}`}>{groupLabels[g]}</small>
+          <div className="choice-chips">
+            {families
+              .filter((f) => f.group === g)
+              .map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  aria-pressed={chosen === f.key}
+                  className={chosen === f.key ? "choice-chip chosen" : "choice-chip"}
+                  onClick={() => onChange(withFamily(draft, chosen === f.key ? "" : f.key))}
+                >
+                  {f.label}
+                </button>
+              ))}
+          </div>
+        </div>
+      ))}
     </fieldset>
   );
 }

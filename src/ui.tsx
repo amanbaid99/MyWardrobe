@@ -205,3 +205,33 @@ export function ChipRow({
     </div>
   );
 }
+
+/** A switch between views of the same page, visually distinct from filter chips. */
+export function Segmented({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: string; label: string; count?: number }[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="segmented" role="group" aria-label={label} style={{ "--segments": options.length } as CSSProperties}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          className={value === o.value ? "on" : ""}
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+          {!!o.count && <small>{o.count}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
