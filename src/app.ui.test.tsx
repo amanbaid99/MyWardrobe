@@ -325,18 +325,3 @@ test("running low adds a refill, and buying it tops up the same bottle", async (
   expect(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })).toHaveLength(1);
 });
 
-test("perfume of the day explains its pick, with no wear logging", async () => {
-  await openPerfumes();
-  const card = screen.getByRole("region", { name: "Perfume of the day" });
-  const open = within(card).getByRole("button", { name: /^Perfume of the day: / });
-  const name = open.getAttribute("aria-label")!.replace(/^Perfume of the day: (.*)\. Open$/, "$1");
-  expect(["Bleu de Chanel", "Club de Nuit Intense Man"]).toContain(name);
-  expect(within(card).getByLabelText("Why this one").textContent).not.toBe("");
-  expect(within(card).queryByRole("button", { name: /Wearing it today/ })).toBeNull();
-  fireEvent.click(within(card).getByRole("button", { name: "Going out" }));
-  expect(within(card).getByRole("button", { name: "Going out" }).getAttribute("aria-pressed")).toBe("true");
-  const label = () => within(card).getByRole("button", { name: /^Perfume of the day: / }).getAttribute("aria-label");
-  const before = label();
-  fireEvent.click(within(card).getByRole("button", { name: "Another" }));
-  expect(label()).not.toBe(before);
-});

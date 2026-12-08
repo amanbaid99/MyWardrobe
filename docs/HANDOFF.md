@@ -348,3 +348,7 @@ Release: before apply, 1 membership, 51 items, none of the new columns. After ap
 ## "Wearing it today" removed (6 December 2026)
 
 Owner does not want to log what they wear. Removed the "Wearing it today" button, the "Worn today/N days ago" card text and the app's call to `wardrobe_log_wear`. The database columns and function stay (additive, unused, no migration needed); the engine still honours `last_worn_on` if it is ever set. To keep variety without a log, the daily rotation in `rankPerfumes` was raised to up to 1 point (about one star), so comparable bottles take turns day to day while the pick stays fixed within a day; "Another" still browses the top three. Verified: unit/DB 25/25, UI 16/16, build.
+
+## Perfume of the day card removed (8 December 2026)
+
+Owner asked to remove the "Perfume of the day" section and keep just the perfume listing. Removed the `TodaysPick` card (purpose chips, reasons, "Another", "Use my weather") from the Perfumes page, its UI test and its CSS. The perfume list, filters, scent tags and bottle info are unchanged. `src/scent.ts` (`rankPerfumes`) stays because the outfit builder still uses it to pick a scent; `src/weather.ts` stays but is no longer called from the UI. No database change. Verified: build, unit/DB 25/25, UI 15/15 (sample mode).

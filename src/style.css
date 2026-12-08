@@ -1724,77 +1724,12 @@ main {
   }
 }
 
-/* ---------- Perfume of the day ---------- */
-.scent-pick {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  margin-bottom: 18px;
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--tint, #c5c2bc) 22%, var(--surface)), var(--surface) 70%);
-  box-shadow: var(--shadow);
-}
-.scent-pick-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-.eyebrow .icon {
-  width: 15px;
-  height: 15px;
-}
-.scent-pick .chip-row {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin: 0 -16px;
-  padding: 0 16px 2px;
-}
-.scent-pick .chip-row::-webkit-scrollbar {
-  display: none;
-}
-.scent-pick .chip {
-  min-height: 34px;
-  padding: 0 12px;
-  font-size: 0.86rem;
-}
-.scent-pick-hit {
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-.scent-pick-text {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.scent-pick .perfume-name {
-  font-size: 1.35rem;
-}
-.reasons,
+/* ---------- Perfume shelf tags ---------- */
 .scent-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.reasons span,
 .scent-tags span {
   padding: 3px 10px;
   border-radius: 999px;
@@ -1803,10 +1738,6 @@ main {
   font-size: 0.78rem;
   font-weight: 600;
 }
-.reasons span {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
 .scent-tags .when {
   background: var(--ink);
   color: var(--surface);
@@ -1814,14 +1745,6 @@ main {
 .tags span.low {
   color: var(--danger);
   font-weight: 600;
-}
-.scent-pick-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.scent-pick-actions button {
-  flex: 1 1 140px;
 }
 .refill-check {
   display: flex;

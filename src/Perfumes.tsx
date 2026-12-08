@@ -1,21 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { isActive, isArchived, layeringPartners, nice, type Item } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
-import {
-  bottleSummary,
-  climateOf,
-  momentOf,
-  purposeLabels,
-  rankPerfumes,
-  tagsOf,
-  timesOf,
-  wearTimeLabels,
-  wearTimes,
-  type ScentPurpose,
-} from "./scent";
+import { bottleSummary, tagsOf, timesOf, wearTimeLabels, wearTimes } from "./scent";
 import { ChipRow, FavouriteButton, Stars, tint } from "./ui";
-import { cachedTemp, fetchTemp, weatherOptedIn } from "./weather";
 
 export function perfumeLineage(p: Item) {
   if (!p.inspired_by) return "";
@@ -29,7 +17,6 @@ export function Perfumes({
   onAdd,
   onFavourite,
   shelfEnabled = false,
-  now: nowProp,
 }: {
   items: Item[];
   notesEnabled: boolean;
@@ -41,7 +28,6 @@ export function Perfumes({
   now?: Date;
 }) {
   const [filter, setFilter] = useState("all");
-  const [now] = useState(() => nowProp || new Date());
   const bottles = items.filter((i) => i.category === "fragrance");
   const all = bottles.filter(isActive);
   const finished = bottles.filter(isArchived);
@@ -83,9 +69,6 @@ export function Perfumes({
         <p className="notice">
           Ratings, how a scent feels, and what it's inspired by turn on after a one-time database update.
         </p>
-      )}
-      {notesEnabled && all.length > 0 && (
-        <TodaysPick items={items} now={now} onOpen={onOpen} />
       )}
       {all.length + finished.length > 0 && notesEnabled && (
         <ChipRow
@@ -177,103 +160,6 @@ export function Perfumes({
           ))}
         </div>
       )}
-    </section>
-  );
-}
-
-const pickPurposes: ScentPurpose[] = ["now", "work", "out", "festive", "gym"];
-
-/** Perfume of the day: the top pick for this moment, with its reasons. */
-function TodaysPick({
-  items,
-  now,
-  onOpen,
-}: {
-  items: Item[];
-  now: Date;
-  onOpen: (item: Item) => void;
-}) {
-  const [purpose, setPurpose] = useState<ScentPurpose>("now");
-  const [skip, setSkip] = useState(0);
-  const [tempC, setTempC] = useState<number | null>(cachedTemp);
-  const [weatherNote, setWeatherNote] = useState("");
-  const ranked = useMemo(() => rankPerfumes(items, { now, tempC, purpose }), [items, now, tempC, purpose]);
-
-  // Once allowed, quietly refresh the temperature on later visits.
-  useEffect(() => {
-    if (tempC === null && weatherOptedIn())
-      fetchTemp()
-        .then(setTempC)
-        .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (!ranked.length) return null;
-  const choices = ranked.slice(0, 3);
-  const pick = choices[skip % choices.length];
-  const moment = momentOf({ now, purpose });
-  const { why } = climateOf(now, tempC);
-
-  async function useWeather() {
-    setWeatherNote("");
-    try {
-      setTempC(await fetchTemp());
-    } catch (e) {
-      setWeatherNote((e as Error).message);
-    }
-  }
-
-  return (
-    <section className="scent-pick" aria-label="Perfume of the day" style={tint(pick.item)}>
-      <div className="scent-pick-head">
-        <span className="eyebrow">
-          <Icon name="sparkle" /> Perfume of the day
-        </span>
-        <span className="muted small">
-          {wearTimeLabels[moment]} · {why}
-          {tempC === null && (
-            <>
-              {" · "}
-              <button className="link" onClick={useWeather}>
-                Use my weather
-              </button>
-            </>
-          )}
-        </span>
-      </div>
-      <ChipRow
-        label="Scent for"
-        options={pickPurposes.map((p) => ({ value: p, label: purposeLabels[p] }))}
-        value={purpose}
-        onChange={(v) => {
-          setPurpose(v as ScentPurpose);
-          setSkip(0);
-        }}
-      />
-      <button className="scent-pick-hit" onClick={() => onOpen(pick.item)} aria-label={`Perfume of the day: ${pick.item.display_name}. Open`}>
-        <span className="perfume-art">
-          <Garment item={pick.item} />
-        </span>
-        <span className="scent-pick-text">
-          <span className="perfume-name">{pick.item.display_name}</span>
-          {pick.reasons.length > 0 && (
-            <span className="reasons" aria-label="Why this one">
-              {pick.reasons.map((r) => (
-                <span key={r}>{r}</span>
-              ))}
-            </span>
-          )}
-          {pick.partner && <span className="layers"><b>Try layering with</b> {pick.partner}</span>}
-        </span>
-      </button>
-      {weatherNote && <p className="hint">{weatherNote}</p>}
-      <div className="scent-pick-actions">
-        {choices.length > 1 && (
-          <button className="secondary" onClick={() => setSkip((n) => n + 1)}>
-            <Icon name="shuffle" /> Another
-          </button>
-        )}
-      </div>
     </section>
   );
 }
