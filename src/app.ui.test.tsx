@@ -335,7 +335,7 @@ test("running low adds a refill, and buying it tops up the same bottle", async (
 });
 
 
-test("the perfume list groups by when, with no filter bar, and by role", async () => {
+test("the perfume list groups by when, with no filter bar or role view", async () => {
   await openPerfumes();
   const views = screen.getByRole("group", { name: "View perfumes" });
   expect(within(views).getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe("true");
@@ -345,10 +345,7 @@ test("the perfume list groups by when, with no filter bar, and by role", async (
   expect(within(evening).getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
   expect(within(evening).getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
   expect(within(screen.getByRole("region", { name: "Day" })).queryByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeNull();
-  fireEvent.click(within(views).getByRole("button", { name: "By role" }));
-  const pairs = screen.getByRole("region", { name: "Layers well" });
-  expect(within(pairs).getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
-  expect(within(pairs).getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
+  expect(within(views).queryByRole("button", { name: "By role" })).toBeNull();
 });
 
 test("pairings can be created, edited with notes, and deleted", async () => {

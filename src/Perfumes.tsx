@@ -8,13 +8,10 @@ import {
   groupByWhen,
   pairingsFor,
   pairingsOf,
-  roleLabels,
-  roleOf,
   savePairing,
   verdictLabels,
   verdicts,
   type Pairing,
-  type Role,
 } from "./pairing";
 import { bottleSummary, tagsOf, timesOf, wearTimeLabels, wearTimes, type WearTime } from "./scent";
 import { FavouriteButton, Segmented, Sheet, Stars, tint } from "./ui";
@@ -26,14 +23,9 @@ export function perfumeLineage(p: Item) {
 }
 
 /** "list" groups the shelf by when each perfume is worn. */
-type View = "list" | "role" | "wheel" | "pairings";
+type View = "list" | "wheel" | "pairings";
 type Draft = { baseId: string; topId: string };
 
-const roleHints: Record<Role, string> = {
-  pairs: "Has at least one pairing that works.",
-  testing: "Pairings you are still trying out.",
-  alone: "No working pairing yet. Spray these on their own.",
-};
 const verdictHints: Record<PairVerdict, string> = {
   keep: "Pairings you liked. Spray the base first, then the top.",
   testing: "Still trying these out. Check them at 10 minutes, 1 hour and 4 hours.",
@@ -103,16 +95,7 @@ export function Perfumes({
               : []),
           ...finishedGroup,
         ]
-      : view === "role"
-        ? (["pairs", "testing", "alone"] as Role[])
-            .map((r) => ({
-              key: r,
-              title: roleLabels[r],
-              hint: roleHints[r],
-              items: shown.filter((p) => roleOf(p, pairings) === r),
-            }))
-            .filter((g) => g.items.length > 0)
-        : [];
+      : [];
 
   return (
     <section className="page">
@@ -146,7 +129,6 @@ export function Perfumes({
           onChange={(v) => setView(v as View)}
           options={[
             { value: "list", label: "List" },
-            ...(canPair ? [{ value: "role", label: "By role" }] : []),
             { value: "wheel", label: "Wheel" },
             ...(canPair ? [{ value: "pairings", label: "Pairings", count: pairings.length }] : []),
           ]}

@@ -406,3 +406,7 @@ Owner asked for Gym below Day, Black Oud to night (Evening), Palermo to Festive 
 ## Gym moved to the bottom (8 December 2026)
 
 Owner asked for Gym at the bottom. `wearTimes` order is now day, evening, festive, gym (List sections and sheet chips); order test updated. Verified: build; unit/DB 36/36; UI 19/19.
+
+## By role view removed (8 December 2026)
+
+Owner said the By role section is not needed. Perfumes views are now List, Wheel and Pairings. Removed the role grouping from `Perfumes.tsx` and `roleOf`/`roleLabels` from `src/pairing.ts` (no other users); tests updated. Verified: build; unit/DB 36/36; UI 19/19.

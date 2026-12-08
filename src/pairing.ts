@@ -95,20 +95,6 @@ export function pairingsFor(perfume: Item, pairings: Pairing[]) {
     });
 }
 
-export type Role = "pairs" | "testing" | "alone";
-export const roleLabels: Record<Role, string> = {
-  pairs: "Layers well",
-  testing: "Being tested",
-  alone: "Wear alone",
-};
-/** A perfume with a working pairing layers well; one with only tests is being tested; the rest are worn alone. */
-export function roleOf(perfume: Item, pairings: Pairing[]): Role {
-  const mine = pairingsFor(perfume, pairings);
-  if (mine.some((p) => p.verdict === "keep")) return "pairs";
-  if (mine.some((p) => p.verdict === "testing")) return "testing";
-  return "alone";
-}
-
 /** Shelf grouped by when each perfume is worn; a perfume can sit in several groups. */
 export function groupByWhen(perfumes: Item[]) {
   const groups = wearTimes.map((t) => ({ key: t as string, items: perfumes.filter((p) => timesOf(p).includes(t)) }));

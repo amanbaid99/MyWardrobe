@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { blankFor, type Item } from "./domain.ts";
-import { deletePairing, groupByWhen, pairingsFor, pairingsOf, roleOf, savePairing } from "./pairing.ts";
+import { deletePairing, groupByWhen, pairingsFor, pairingsOf, savePairing } from "./pairing.ts";
 
 const bottle = (id: string, extra: Partial<Item> = {}): Item => ({
   ...blankFor("fragrance"),
@@ -20,7 +20,6 @@ test("older two-way layering notes collapse into one pairing that counts as work
   const pairs = pairingsOf(items);
   assert.equal(pairs.length, 1);
   assert.equal(pairs[0].verdict, "keep");
-  assert.equal(roleOf(items[0], pairs), "pairs");
   assert.equal(pairingsFor(items[1], pairs)[0].partnerName, "Oud");
 });
 
@@ -36,8 +35,6 @@ test("saving a pairing stores it once on the base with verdict, when and note", 
   assert.deepEqual(items[1].layer_with, [{ item_id: "oud", name: "Oud", verdict: "testing", when: "evening", note: "2 + 1" }]);
   const [p] = pairingsOf(items);
   assert.equal(p.base.item_id, "green");
-  assert.equal(roleOf(items[2], pairingsOf(items)), "alone");
-  assert.equal(roleOf(items[0], pairingsOf(items)), "testing");
 });
 
 test("a duplicate or self pairing is refused, and delete removes both directions", () => {
