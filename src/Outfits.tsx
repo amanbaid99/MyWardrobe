@@ -5,12 +5,15 @@ import {
   groupsOf,
   isActive,
   outfitItems,
+  outfitPresets,
   picksFromIds,
+  presetOutfit,
   shuffleOutfit,
   slotLabels,
   slots,
   type Item,
   type Outfit,
+  type OutfitPreset,
   type Picks,
   type Slot,
   wearGroups,
@@ -18,7 +21,7 @@ import {
 } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
-import { purposeForOutfit, rankPerfumes } from "./scent";
+import { purposeForOutfit, rankPerfumes, type ScentPurpose } from "./scent";
 import { ChipRow, FlatLay, tint } from "./ui";
 
 const occasionOptions = [
@@ -48,6 +51,8 @@ export function Outfits({
   const [purpose, setPurpose] = useState("any");
   const purposes = wearGroups.filter((g) => active.some((i) => groupsOf(i).includes(g)));
   const pool = useMemo(() => forGroup(active, purpose), [active, purpose]);
+  const [presetId, setPresetId] = useState("");
+  const preset = outfitPresets.find((p) => p.id === presetId);
   const [picks, setPicks] = useState<Picks>({});
   const [locked, setLocked] = useState<Partial<Record<Slot, boolean>>>({});
   const [choosing, setChoosing] = useState<Slot | null>(null);
@@ -71,21 +76,38 @@ export function Outfits({
   const warnings = clashes(chosen);
   const enough = active.filter((i) => i.category !== "fragrance").length >= 2;
 
-  function shuffle() {
+  function shuffle(withPreset: OutfitPreset | undefined = preset, from: Item[] = pool) {
     const keep: Picks = {};
     for (const s of Object.keys(locked) as Slot[]) if (locked[s] && picks[s]) keep[s] = picks[s];
-    const next = shuffleOutfit(pool, occasion, keep);
-    // The scent comes from the perfume-of-the-day ranking for this outfit's purpose,
+    const next = withPreset ? presetOutfit(from, withPreset, keep) : shuffleOutfit(from, occasion, keep);
+    // The scent comes from the perfume ranking for this outfit's purpose,
     // picking among the top three so shuffling still gives variety.
     if (!keep.fragrance) {
-      const top = scentRanking().slice(0, 3);
+      const top = scentRanking(from, withPreset).slice(0, 3);
       if (top.length) next.fragrance = top[Math.floor(Math.random() * top.length)].item.item_id;
     }
     setPicks(next);
     setMessage("");
   }
-  function scentRanking() {
-    return rankPerfumes(pool, { now: new Date(), purpose: purposeForOutfit(purpose) });
+  function scentRanking(from: Item[] = pool, withPreset: OutfitPreset | undefined = preset) {
+    const moment = withPreset ? (withPreset.scent as ScentPurpose) : purposeForOutfit(purpose);
+    return rankPerfumes(from, { now: new Date(), purpose: moment });
+  }
+  /** Applies a preset: sets the purpose and occasion chips, then builds a look right away. */
+  function choosePreset(id: string) {
+    const next = id === presetId ? undefined : outfitPresets.find((p) => p.id === id);
+    setPresetId(next?.id || "");
+    if (!next) return;
+    // Use the preset's purpose only if pieces are tagged for it; otherwise dress from everything.
+    const tagged = forGroup(active, next.purpose);
+    const complete =
+      tagged.some((i) => i.category === "shoes") &&
+      (tagged.some((i) => i.category === "one_piece") ||
+        (tagged.some((i) => i.category === "top") && tagged.some((i) => i.category === "bottom")));
+    const nextPurpose = next.purpose !== "any" && purposes.includes(next.purpose) && complete ? next.purpose : "any";
+    setPurpose(nextPurpose);
+    setOccasion(next.occasion);
+    shuffle(next, forGroup(active, nextPurpose));
   }
   function choose(slot: Slot, id: string | null) {
     setPicks((p) => {
@@ -202,6 +224,17 @@ export function Outfits({
       ) : (
         <div className="outfits-layout">
           <section className="builder" aria-label="Outfit builder">
+            <ChipRow
+              label="Dress for"
+              options={outfitPresets.map((p) => ({ value: p.id, label: p.label }))}
+              value={presetId}
+              onChange={choosePreset}
+            />
+            {preset && (
+              <p className="preset-hint" role="status">
+                {preset.hint} Tap {preset.label} again to clear.
+              </p>
+            )}
             {purposes.length > 0 && (
               <ChipRow
                 label="Outfit for"
@@ -210,11 +243,22 @@ export function Outfits({
                   ...purposes.map((g) => ({ value: g, label: wearLabels[g] })),
                 ]}
                 value={purpose}
-                onChange={setPurpose}
+                onChange={(v) => {
+                  setPurpose(v);
+                  setPresetId("");
+                }}
               />
             )}
             <div className="builder-top">
-              <ChipRow label="Occasion" options={occasionOptions} value={occasion} onChange={setOccasion} />
+              <ChipRow
+                label="Occasion"
+                options={occasionOptions}
+                value={occasion}
+                onChange={(v) => {
+                  setOccasion(v);
+                  setPresetId("");
+                }}
+              />
               {has("one_piece") && (
                 <button
                   className="chip"
@@ -268,7 +312,7 @@ export function Outfits({
               </p>
             )}
             <div className="builder-actions">
-              <button className="secondary" onClick={shuffle}>
+              <button className="secondary" onClick={() => shuffle()}>
                 <Icon name="shuffle" /> {chosen.length ? "Shuffle" : "Suggest an outfit"}
               </button>
               {chosen.length > 0 && (

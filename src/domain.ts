@@ -511,3 +511,199 @@ export const demoOutfits: Outfit[] = [
     created_at: new Date(2026, 11, 3).toISOString(),
   },
 ];
+
+/* ---------- Bulk edit ---------- */
+
+/** Changes applied to every selected piece. Anything left undefined is kept as it is. */
+export type BulkChange = {
+  addGroups?: string[];
+  removeGroups?: string[];
+  formality?: string;
+  season?: string;
+  favourite?: boolean;
+  lifecycle_status?: "active" | "archived";
+};
+
+export function bulkChangeIsEmpty(change: BulkChange) {
+  return (
+    !change.addGroups?.length &&
+    !change.removeGroups?.length &&
+    change.formality === undefined &&
+    change.season === undefined &&
+    change.favourite === undefined &&
+    change.lifecycle_status === undefined
+  );
+}
+
+/** Applies one bulk change to a piece. Returns the same object when nothing would change. */
+export function applyBulk(item: Item, change: BulkChange): Item {
+  const next: Item = { ...item };
+  if (change.addGroups?.length || change.removeGroups?.length) {
+    const now = new Set(groupsOf(item));
+    for (const g of change.addGroups || []) if (wearGroups.includes(g)) now.add(g);
+    for (const g of change.removeGroups || []) now.delete(g);
+    next.usage_group = wearGroups.filter((g) => now.has(g)).join(",") || "unknown";
+  }
+  if (change.formality !== undefined && [...occasions, "unknown"].includes(change.formality))
+    next.formality = change.formality;
+  if (change.season !== undefined && [...seasons, "unknown"].includes(change.season)) next.season = change.season;
+  if (change.favourite !== undefined) next.favourite = change.favourite;
+  if (change.lifecycle_status !== undefined && item.lifecycle_status !== "wanted")
+    next.lifecycle_status = change.lifecycle_status;
+  const same =
+    (next.usage_group || "") === (item.usage_group || "") &&
+    next.formality === item.formality &&
+    next.season === item.season &&
+    !!next.favourite === !!item.favourite &&
+    next.lifecycle_status === item.lifecycle_status;
+  return same ? item : next;
+}
+
+/* ---------- Occasion presets ---------- */
+
+export type OutfitPreset = {
+  id: string;
+  label: string;
+  /** Wear-for group used when the closet has pieces tagged for it. */
+  purpose: string;
+  /** Formality chip shown while the preset is on. */
+  occasion: string;
+  /** Formalities that fit, best first. Pieces marked "Not sure" always fit. */
+  formality: string[];
+  /** Scent moment for the perfume ranking (see scent.ts ScentPurpose). */
+  scent: string;
+  /** Preferred subtypes per slot; other pieces are still used when none fit. */
+  prefer: Partial<Record<Slot, string[]>>;
+  /** Chance of adding a layer, 0 to 1. */
+  layer: number;
+  /** Plain pieces only, no stripes or checks. */
+  solid?: boolean;
+  hint: string;
+};
+
+export const outfitPresets: OutfitPreset[] = [
+  {
+    id: "office",
+    label: "Office",
+    purpose: "work",
+    occasion: "smart",
+    formality: ["smart", "casual"],
+    scent: "work",
+    prefer: { top: ["shirt", "polo"], bottom: ["trousers", "jeans"], shoes: ["sneakers", "loafers", "formal-shoes"], accessory: ["watch", "belt"] },
+    layer: 0.15,
+    hint: "Smart casual: a shirt or polo with trousers or dark jeans.",
+  },
+  {
+    id: "date",
+    label: "Date night",
+    purpose: "out",
+    occasion: "smart",
+    formality: ["smart", "casual"],
+    scent: "out",
+    prefer: { top: ["shirt", "polo", "t-shirt"], bottom: ["jeans", "trousers"], shoes: ["sneakers", "loafers", "boots"], outerwear: ["jacket", "blazer"], accessory: ["watch"] },
+    layer: 0.3,
+    hint: "Your going-out pieces, a little dressed up.",
+  },
+  {
+    id: "festive",
+    label: "Wedding or festive",
+    purpose: "out",
+    occasion: "formal",
+    formality: ["formal", "smart"],
+    scent: "festive",
+    prefer: { top: ["kurta", "shirt"], bottom: ["trousers"], shoes: ["formal-shoes", "loafers"], outerwear: ["blazer"], accessory: ["watch"] },
+    layer: 0.4,
+    hint: "A kurta, or a shirt with a blazer, and your best shoes.",
+  },
+  {
+    id: "interview",
+    label: "Interview",
+    purpose: "any",
+    occasion: "formal",
+    formality: ["formal", "smart"],
+    scent: "work",
+    prefer: { top: ["shirt"], bottom: ["trousers"], shoes: ["formal-shoes", "loafers"], outerwear: ["blazer"], accessory: ["watch", "belt"] },
+    layer: 0.6,
+    solid: true,
+    hint: "Plain shirt, trousers and formal shoes. Quiet colours, no patterns.",
+  },
+  {
+    id: "travel",
+    label: "Travel",
+    purpose: "any",
+    occasion: "casual",
+    formality: ["casual", "smart"],
+    scent: "now",
+    prefer: { top: ["t-shirt", "polo"], bottom: ["jeans", "trousers"], shoes: ["sneakers"], outerwear: ["jacket", "hoodie"], accessory: ["watch"] },
+    layer: 0.5,
+    hint: "Comfortable pieces and sneakers, with a light layer for the flight.",
+  },
+];
+
+/**
+ * Picks an outfit for a preset: prefers the preset's piece types and formality,
+ * avoids clashes (and patterns when asked), and falls back to anything you own
+ * for a slot rather than leaving it empty. Locked picks are kept.
+ */
+export function presetOutfit(
+  items: Item[],
+  preset: OutfitPreset,
+  locked: Picks = {},
+  random: () => number = Math.random,
+): Picks {
+  const active = items.filter(isActive);
+  const fits = (i: Item) =>
+    i.formality === "unknown" || preset.formality.includes(i.formality) || i.category === "fragrance";
+  const plain = (i: Item) => !preset.solid || !["striped", "checked", "other"].includes(i.pattern);
+  const preferred = (i: Item, s: Slot) => !preset.prefer[s] || preset.prefer[s]!.includes(i.subcategory);
+  const of = (s: Slot) => {
+    const all = active.filter((i) => i.category === s);
+    const good = all.filter((i) => fits(i) && plain(i));
+    return good.length ? good : all;
+  };
+  const pick = (s: Slot) => {
+    const list = of(s);
+    const best = list.filter((i) => preferred(i, s));
+    const from = best.length && random() < 0.85 ? best : list;
+    return from[Math.floor(random() * from.length)]?.item_id;
+  };
+  const byId = new Map(items.map((i) => [i.item_id, i]));
+  const penalty = (p: Picks) => {
+    const chosen = Object.values(p).map((id) => byId.get(id!)).filter(Boolean) as Item[];
+    let score = clashes(chosen).length * 10;
+    for (const s of slots) {
+      const item = p[s] ? byId.get(p[s]!) : undefined;
+      if (!item || locked[s]) continue;
+      if (!preferred(item, s)) score += 1;
+      if (item.formality !== "unknown" && item.formality !== preset.formality[0]) score += 0.5;
+      if (!plain(item)) score += 2;
+    }
+    return score;
+  };
+  let best: Picks = { ...locked };
+  let bestScore = Infinity;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const next: Picks = { ...locked };
+    // Presets dress in separates; a locked one-piece is kept.
+    if (locked.one_piece || ((!of("top").length || !of("bottom").length) && of("one_piece").length)) {
+      next.one_piece ??= pick("one_piece");
+      delete next.top;
+      delete next.bottom;
+    } else {
+      next.top ??= pick("top");
+      next.bottom ??= pick("bottom");
+      delete next.one_piece;
+    }
+    next.shoes ??= pick("shoes");
+    if (!("outerwear" in locked) && random() < preset.layer) next.outerwear = pick("outerwear");
+    if (!("accessory" in locked) && random() < 0.6) next.accessory = pick("accessory");
+    for (const k of slots) if (!next[k]) delete next[k];
+    const score = penalty(next);
+    if (score < bestScore) {
+      best = next;
+      bestScore = score;
+      if (score === 0) break;
+    }
+  }
+  return best;
+}

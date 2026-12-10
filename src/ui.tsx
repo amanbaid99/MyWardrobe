@@ -78,22 +78,39 @@ export function Tile({
   onOpen,
   onFavourite,
   sub,
+  selected,
+  onSelect,
 }: {
   item: Item;
   onOpen: (item: Item) => void;
   onFavourite?: (item: Item) => void;
   sub?: string;
+  /** In select mode, tapping a tile toggles it instead of opening it. */
+  selected?: boolean;
+  onSelect?: (item: Item) => void;
 }) {
+  const selecting = !!onSelect;
   return (
-    <article className="tile" style={tint(item)}>
-      <button className="tile-hit" onClick={() => onOpen(item)} aria-label={`Open ${item.display_name}`}>
+    <article className={`tile${selecting ? " selecting" : ""}${selected ? " selected" : ""}`} style={tint(item)}>
+      <button
+        className="tile-hit"
+        onClick={() => (selecting ? onSelect(item) : onOpen(item))}
+        aria-label={selecting ? `Select ${item.display_name}` : `Open ${item.display_name}`}
+        aria-pressed={selecting ? !!selected : undefined}
+      >
         <span className="tile-art">
           <Garment item={item} />
         </span>
         <span className="tile-name">{item.display_name}</span>
         <span className="tile-sub">{sub ?? nice(item.subcategory)}</span>
       </button>
-      <FavouriteButton item={item} onToggle={onFavourite} />
+      {selecting ? (
+        <span className="tile-check" aria-hidden="true">
+          {selected && <Icon name="check" />}
+        </span>
+      ) : (
+        <FavouriteButton item={item} onToggle={onFavourite} />
+      )}
     </article>
   );
 }

@@ -18,6 +18,10 @@ import {
   markBought,
   safeLink,
   sortWants,
+  applyBulk,
+  bulkChangeIsEmpty,
+  outfitPresets,
+  presetOutfit,
   type Item,
 } from "./domain.ts";
 
@@ -149,4 +153,53 @@ test("picked colours snap to the nearest named colour and draw exactly", () => {
   assert.equal(nearestColour("nope"), "unknown");
   assert.equal(fillOf({ primary_colour: "navy", colour_hex: "#1F2A44" }), "#1f2a44");
   assert.equal(fillOf({ primary_colour: "navy", colour_hex: null }), "#343f56");
+});
+
+const preset = (id: string) => outfitPresets.find((p) => p.id === id)!;
+
+test("bulk edit adds and removes wear groups and keeps other fields", () => {
+  const tee = { ...demoWardrobe[1], usage_group: "daily" };
+  const next = applyBulk(tee, { addGroups: ["work", "bogus"], removeGroups: ["daily"], formality: "smart" });
+  assert.equal(next.usage_group, "work");
+  assert.equal(next.formality, "smart");
+  assert.equal(next.display_name, tee.display_name);
+  assert.equal(applyBulk(tee, { removeGroups: ["daily"] }).usage_group, "unknown");
+  assert.equal(applyBulk(tee, { addGroups: ["daily"] }), tee, "unchanged piece returns the same object");
+});
+
+test("bulk edit ignores invalid values and never moves buy-list items", () => {
+  const tee = demoWardrobe[1];
+  assert.equal(applyBulk(tee, { formality: "black-tie", season: "monsoon" }), tee);
+  const wanted = demoWardrobe.find((i) => i.lifecycle_status === "wanted")!;
+  assert.equal(applyBulk(wanted, { lifecycle_status: "archived" }).lifecycle_status, "wanted");
+  assert.equal(applyBulk(tee, { lifecycle_status: "archived" }).lifecycle_status, "archived");
+  assert.equal(applyBulk(tee, { favourite: true, season: "winter" }).season, "winter");
+  assert.ok(bulkChangeIsEmpty({}));
+  assert.ok(!bulkChangeIsEmpty({ favourite: false }));
+});
+
+test("interview preset picks a plain shirt, trousers and dress shoes", () => {
+  for (let s = 1; s < 30; s++) {
+    const p = presetOutfit(demoWardrobe, preset("interview"), {}, seeded(s));
+    assert.equal(byId.get(p.top!)!.subcategory, "shirt");
+    assert.equal(byId.get(p.bottom!)!.subcategory, "trousers");
+    assert.ok(["formal-shoes", "loafers"].includes(byId.get(p.shoes!)!.subcategory));
+    for (const id of Object.values(p)) assert.equal(byId.get(id!)!.pattern, "solid");
+    assert.equal(p.fragrance, undefined, "scent is chosen by the perfume ranking");
+  }
+});
+
+test("travel preset wears sneakers and keeps locked pieces", () => {
+  for (let s = 1; s < 30; s++) {
+    const p = presetOutfit(demoWardrobe, preset("travel"), { top: "sample-3" }, seeded(s));
+    assert.equal(p.top, "sample-3");
+    assert.equal(byId.get(p.shoes!)!.subcategory, "sneakers");
+  }
+});
+
+test("presets fall back to what you own instead of leaving a slot empty", () => {
+  const casualOnly = demoWardrobe.filter((i) => ["sample-1", "sample-4", "sample-9"].includes(i.item_id));
+  const p = presetOutfit(casualOnly, preset("festive"), {}, seeded(3));
+  assert.deepEqual([p.top, p.bottom, p.shoes], ["sample-1", "sample-4", "sample-9"]);
+  for (const pr of outfitPresets) assert.ok(pr.formality.includes(pr.occasion));
 });

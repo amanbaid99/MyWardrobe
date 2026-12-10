@@ -411,3 +411,91 @@ test("perfume bottles are drawn by size: thin vial, compact 50 ml, larger 100 ml
   expect(vial.h).toBeGreaterThan(vial.w * 2);
   expect(attar.h).toBeLessThan(fifty.h);
 });
+
+test("closet select mode edits several pieces at once, then archives and restores them", async () => {
+  await openSample();
+  fireEvent.click(screen.getByRole("button", { name: "Select" }));
+  expect(screen.getByText("Tap pieces to select")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Select White tee" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select Breton stripe tee" }));
+  expect(screen.getByRole("button", { name: "Select White tee" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText("2 selected")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const sheet = screen.getByRole("dialog", { name: "Edit 2 pieces" });
+  const apply = within(sheet).getByRole("button", { name: "Apply to 2 pieces" });
+  expect(apply.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(within(within(sheet).getByRole("group", { name: "Work" })).getByRole("button", { name: "Add" }));
+  fireEvent.click(within(within(sheet).getAllByRole("group", { name: "Occasion" }).at(-1)!).getByRole("button", { name: "Smart" }));
+  fireEvent.click(apply);
+  expect(await screen.findByText("2 pieces updated.")).toBeTruthy();
+  expect(screen.queryByRole("toolbar", { name: "Selected pieces" })).toBeNull();
+  fireEvent.click(within(screen.getByRole("group", { name: "Filter closet" })).getByRole("button", { name: /Work/ }));
+  expect(screen.getAllByRole("button", { name: /^Open / }).map((b) => b.getAttribute("aria-label"))).toEqual([
+    "Open White tee",
+    "Open Breton stripe tee",
+  ]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Select" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+  expect(await screen.findByText("2 pieces archived.")).toBeTruthy();
+  fireEvent.click(within(screen.getByRole("group", { name: "Filter closet" })).getByRole("button", { name: /Archived/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Select" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select White tee" }));
+  fireEvent.click(screen.getByRole("button", { name: "Restore" }));
+  expect(await screen.findByText("1 piece restored.")).toBeTruthy();
+  expect(screen.getAllByRole("button", { name: /^Open / })).toHaveLength(1);
+});
+
+test("bulk edit saves each piece and says how many saved when one fails", async () => {
+  api.session.mockResolvedValue(liveSession);
+  const tee = { ...shirt, item_id: "i2", display_name: "Grey tee", subcategory: "t-shirt", formality: "casual" };
+  let calls = 0;
+  api.rpc.mockImplementation(async (name: string, args?: { payload: typeof shirt }) => {
+    if (name === "wardrobe_bootstrap") return { data: { access: true, items: [shirt, tee] }, error: null };
+    if (name === "wardrobe_save_item")
+      return ++calls === 1
+        ? { data: args!.payload, error: null }
+        : { data: null, error: { message: "Network went away" } };
+    return { data: [], error: null };
+  });
+  render(<App />);
+  await screen.findByRole("button", { name: "Open Blue oxford" });
+  fireEvent.click(screen.getByRole("button", { name: "Select" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  const sheet = screen.getByRole("dialog", { name: "Edit 2 pieces" });
+  fireEvent.click(within(within(sheet).getAllByRole("group", { name: "Occasion" }).at(-1)!).getByRole("button", { name: "Formal" }));
+  fireEvent.click(within(sheet).getByRole("button", { name: "Apply to 2 pieces" }));
+  expect((await within(sheet).findByRole("alert")).textContent).toMatch(/Saved 1 of 2\. Network went away/);
+  const saves = api.rpc.mock.calls.filter(([name]) => name === "wardrobe_save_item");
+  expect(saves[0][1].payload).toMatchObject({ item_id: "i1", formality: "formal", display_name: "Blue oxford" });
+  expect(screen.getByText("2 selected")).toBeTruthy();
+});
+
+test("occasion presets dress the look for an interview and clear when tapped again", async () => {
+  await openSample();
+  fireEvent.click(screen.getAllByRole("button", { name: /Outfits/ })[0]);
+  await screen.findByRole("heading", { name: "Outfits" });
+  const presets = screen.getByRole("group", { name: "Dress for" });
+  expect(within(presets).getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Office",
+    "Date night",
+    "Wedding or festive",
+    "Interview",
+    "Travel",
+  ]);
+  fireEvent.click(within(presets).getByRole("button", { name: "Interview" }));
+  expect(screen.getByRole("button", { name: "Top: Oxford shirt. Change" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Shoes: (Black oxfords|Brown loafers)\. Change$/ })).toBeTruthy();
+  expect(within(screen.getByRole("group", { name: "Occasion" })).getByRole("button", { name: "Formal" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText(/no patterns/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Shuffle" }));
+  expect(screen.getByRole("button", { name: "Top: Oxford shirt. Change" })).toBeTruthy();
+  fireEvent.click(within(presets).getByRole("button", { name: "Interview" }));
+  expect(screen.queryByText(/no patterns/)).toBeNull();
+  fireEvent.click(within(presets).getByRole("button", { name: "Travel" }));
+  expect(screen.getByRole("button", { name: "Shoes: White sneakers. Change" })).toBeTruthy();
+  fireEvent.click(within(screen.getByRole("group", { name: "Occasion" })).getByRole("button", { name: "Any" }));
+  expect(within(presets).getByRole("button", { name: "Travel" }).getAttribute("aria-pressed")).toBe("false");
+});

@@ -10,11 +10,11 @@ Node 24 recommended. `npm ci`, then `npm run dev`. `npm run build` checks TypeSc
 
 The app was deliberately rebuilt around a simpler idea: log a few **key pieces**, never store photos, and build outfits from them.
 
-- **Closet:** colour-tinted illustrations (no photos), grouped by category, search, favourites, archived filter.
+- **Closet:** colour-tinted illustrations (no photos), grouped by category, search, favourites, archived filter. **Select** lets you pick several pieces and change wear-for groups (add or remove), occasion, season and favourite in one go, or archive and restore them together.
 - **Add a piece:** snap or upload a photo, and a server-side AI call (`api/capture.mjs`) suggests category, type, colour, pattern, occasion and name for **one** item. You review and save. The photo is resized in the browser, sent once and discarded. Manual entry is always available.
 - **Perfumes:** their own tab. Brand, type, bottle colour, original / inspired by / clone of (DNA), 1 to 5 stars, "how it feels on you", season, occasion, and **Layers well with** (picked from your shelf, saved by name so the note survives a finished or deleted bottle). Perfumes can be marked as finished and appear under a Finished filter.
 - **Buy list:** clothes or perfumes you want, with price (₹), where to buy (shop name or link; only http/https links are clickable) and priority (Must have / Want / Someday). Sorted by priority then price, with a running total and a nudge if you already own something identical. **Bought it** moves the entry into the closet or perfume shelf with all its details. Stored as `lifecycle_status = 'wanted'` on items, so wanted items never appear in the closet, outfit builder or layering picker.
-- **Outfits:** a flat-lay builder with Layer, Top + Bottom or One-piece, Shoes, Accessory and Scent slots. Pick pieces, lock them, and Shuffle the rest (occasion-aware, avoids two bold colours or two patterns). Saved looks are reusable.
+- **Outfits:** a flat-lay builder with Layer, Top + Bottom or One-piece, Shoes, Accessory and Scent slots. Pick pieces, lock them, and Shuffle the rest (occasion-aware, avoids two bold colours or two patterns). **Dress for** presets (Office, Date night, Wedding or festive, Interview, Travel) set the occasion and wear-for filters and build a look that prefers the right piece types, falling back to whatever you own. Saved looks are reusable.
 - **Type:** Geist (variable, self-hosted via `@fontsource-variable/geist`), the same typeface as the owner's other app. Browsers download only the Latin file for English text.
 - **Desktop:** sidebar layout with wider grids and a side-by-side outfit builder. **Phone:** floating tab bar with an add button.
 

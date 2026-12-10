@@ -2,11 +2,13 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { db } from "./db";
 import {
+  applyBulk,
   blankFor,
   demoOutfits,
   demoWardrobe,
   isActive,
   markBought,
+  type BulkChange,
   type Category,
   type Item,
   type Outfit,
@@ -297,6 +299,37 @@ export function App() {
       setError((e as Error).message);
     }
   }
+  /**
+   * Saves one change to several pieces, one at a time, keeping their place in
+   * the list. Stops at the first failure and says how many were saved.
+   */
+  async function bulkEdit(targets: Item[], change: BulkChange) {
+    const changed = targets.map((i) => applyBulk(i, change)).filter((next, n) => next !== targets[n]);
+    const count = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`;
+    if (!changed.length) {
+      setToast("Nothing to change.");
+      return;
+    }
+    let done = 0;
+    try {
+      for (const next of changed) {
+        const saved = await persist(next);
+        setItems((p) => p.map((i) => (i.item_id === saved.item_id ? saved : i)));
+        done++;
+      }
+    } catch (e) {
+      const message = `Saved ${done} of ${changed.length}. ${(e as Error).message || "Try again."}`;
+      setError(message);
+      throw new Error(message);
+    }
+    setToast(
+      change.lifecycle_status === "archived"
+        ? `${count(done)} archived.`
+        : change.lifecycle_status === "active"
+          ? `${count(done)} restored.`
+          : `${count(done)} updated.`,
+    );
+  }
   /** Saves perfumes whose pairings changed (one or two bottles), then confirms. */
   async function savePerfumes(changed: Item[], message: string) {
     for (const item of changed) upsert(await persist(item));
@@ -521,6 +554,7 @@ export function App() {
                 onOpen={setEditing}
                 onAdd={add}
                 onFavourite={favourite}
+                onBulk={demo || live ? bulkEdit : undefined}
               />
             )}
           </main>
