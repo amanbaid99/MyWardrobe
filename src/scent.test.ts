@@ -8,11 +8,13 @@ import {
   listOf,
   localDay,
   momentOf,
+  normalWearTime,
   rankPerfumes,
   refillFor,
   refillListed,
   sameBottle,
   scorePerfume,
+  timesOf,
   toggleIn,
   wearTimes,
 } from "./scent.ts";
@@ -27,7 +29,9 @@ const evening = new Date(2026, 11, 5, 20, 0); // December evening: winter
 const morning = new Date(2026, 4, 12, 9, 0); // May morning: summer
 
 test("comma lists keep known values in a stable order", () => {
-  assert.deepEqual(listOf("festive, day,brunch", wearTimes), ["day", "festive"]);
+  assert.deepEqual(listOf("special_night, day,brunch", wearTimes), ["day", "special_night"]);
+  assert.deepEqual(timesOf(bottle("Old", { wear_time: "festive,day" })), ["day", "special_night"]);
+  assert.equal(toggleIn(normalWearTime("festive"), "special_day", wearTimes), "special_day,special_night");
   assert.equal(toggleIn("evening", "day", wearTimes), "day,evening");
   assert.equal(toggleIn("day,evening", "day", wearTimes), "evening");
   assert.equal(toggleIn("", "gym", wearTimes), "gym");
@@ -38,6 +42,8 @@ test("moment and climate follow purpose, clock, weather and month", () => {
   assert.equal(momentOf({ now: evening }), "evening");
   assert.equal(momentOf({ now: morning, purpose: "out" }), "evening");
   assert.equal(momentOf({ now: evening, purpose: "work" }), "day");
+  assert.equal(momentOf({ now: evening, purpose: "festive" }), "special_night");
+  assert.equal(momentOf({ now: morning, purpose: "festive" }), "special_day");
   assert.equal(climateOf(morning).climate, "hot");
   assert.equal(climateOf(evening).climate, "cool");
   assert.equal(climateOf(evening, 33).climate, "hot", "real weather wins over the month");

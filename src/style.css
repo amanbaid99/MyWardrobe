@@ -2297,3 +2297,30 @@ main {
   font-size: 0.88rem;
   color: var(--ink-2);
 }
+
+/* ---------- Perfume list: Daily / Special with Day and Night ---------- */
+.subgroup {
+  display: grid;
+  gap: 10px;
+}
+.subgroup h3 {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.wear-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wear-row + .wear-row {
+  margin-top: 8px;
+}
+.wear-row-label {
+  min-width: 4.5rem;
+  font-size: 0.9rem;
+}

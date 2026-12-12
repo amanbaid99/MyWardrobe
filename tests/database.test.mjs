@@ -381,6 +381,9 @@ test("Saved outfits and perfume notes stay private to their owner", async () => 
     assert.equal(Number(kept.bottle_ml), 100, "older clients keep bottle size");
     assert.equal((await save({ ...kept, bottle_ml: null })).bottle_ml, null, "bottle size can be cleared");
     await assert.rejects(save({ ...scent, display_name: "Bad", wear_time: "brunch" }), /check/i);
+    const special = await save({ ...scent, display_name: "Special", wear_time: "day,evening,special_day,special_night,gym" });
+    assert.equal(special.wear_time, "day,evening,special_day,special_night,gym", "Daily and Special day/night are accepted");
+    await assert.rejects(save({ ...scent, display_name: "Bad night", wear_time: "special_brunch" }), /check/i);
     await assert.rejects(save({ ...scent, display_name: "Bad", scent_tags: "oud,,spicy" }), /check/i);
     await assert.rejects(save({ ...scent, display_name: "Bad", fill_level: "quarter" }), /check/i);
     await assert.rejects(save({ ...scent, display_name: "Bad", bottle_ml: 0 }), /check/i);

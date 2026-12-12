@@ -1,5 +1,5 @@
 import { isActive, type Item, type LayerRef, type PairVerdict } from "./domain.ts";
-import { timesOf, wearTimes, type WearTime } from "./scent.ts";
+import { legacyWearTime, timesOf, wearTimes, type WearTime } from "./scent.ts";
 
 /*
  * Perfume pairings. A pairing is stored as a `layer_with` entry on the base
@@ -41,8 +41,10 @@ const pairKey = (a: string, b: string) => [a, b].sort().join("|");
 const isPerfume = (i: Item) => i.category === "fragrance" && i.lifecycle_status !== "wanted";
 const verdictOf = (ref: LayerRef): PairVerdict =>
   verdicts.includes(ref.verdict as PairVerdict) ? (ref.verdict as PairVerdict) : "keep";
-const whenOf = (ref: LayerRef): WearTime | "" =>
-  wearTimes.includes(ref.when as WearTime) ? (ref.when as WearTime) : "";
+const whenOf = (ref: LayerRef): WearTime | "" => {
+  const when = legacyWearTime(ref.when || "");
+  return wearTimes.includes(when as WearTime) ? (when as WearTime) : "";
+};
 
 function statusOf(match?: Item): PartnerStatus {
   if (!match || match.lifecycle_status === "wanted") return "gone";

@@ -62,7 +62,20 @@ test("grouping by when puts a perfume in each of its wear times", () => {
   assert.deepEqual(groups.map((g) => [g.key, g.items.map((i) => i.item_id)]), [["day", ["a"]], ["gym", ["a"]], ["unset", ["b"]]]);
 });
 
-test("list sections run Day, Evening, Festive, Gym", () => {
-  const groups = groupByWhen([bottle("a", { wear_time: "festive" }), bottle("b", { wear_time: "evening" }), bottle("c", { wear_time: "gym" }), bottle("d", { wear_time: "day" })]);
-  assert.deepEqual(groups.map((g) => g.key), ["day", "evening", "festive", "gym"]);
+test("list sections run Daily day, Daily night, Special day, Special night, Gym", () => {
+  const groups = groupByWhen([
+    bottle("a", { wear_time: "special_night" }),
+    bottle("b", { wear_time: "evening" }),
+    bottle("c", { wear_time: "gym" }),
+    bottle("d", { wear_time: "day" }),
+    bottle("e", { wear_time: "special_day" }),
+  ]);
+  assert.deepEqual(groups.map((g) => g.key), ["day", "evening", "special_day", "special_night", "gym"]);
+});
+
+test("older festive wear times and pairings read as special night", () => {
+  const groups = groupByWhen([bottle("a", { wear_time: "evening,festive" })]);
+  assert.deepEqual(groups.map((g) => g.key), ["evening", "special_night"]);
+  const items = [bottle("a", { layer_with: [{ item_id: "b", name: "B", when: "festive" }] }), bottle("b")];
+  assert.equal(pairingsOf(items)[0].when, "special_night");
 });

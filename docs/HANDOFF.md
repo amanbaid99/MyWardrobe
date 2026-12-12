@@ -419,3 +419,13 @@ Owner asked to proceed with backlog item 2 (Notion: "Bulk edit plus occasion pre
 - `main.tsx` `bulkEdit`: saves changed pieces one at a time through `wardrobe_save_item`, replacing them in place; on failure stops and reports "Saved X of N" (selection kept for retry).
 - Outfits: "Dress for" chip row above the existing filters with a one-line hint; choosing a preset sets Occasion and (only if the closet has a complete look tagged for it) Outfit for, then builds a look keeping locked pieces. Shuffle keeps using the preset; tapping it again or changing Occasion / Outfit for clears it.
 Verified: build; unit/DB 41/41 (bulk edit rules, interview and travel presets, fallback); UI 22/22 (select, bulk edit, archive and restore in sample mode; live mock saving per item with partial failure; presets); sample-mode screenshots at 390px light and dark and 1280px dark, no console errors, no horizontal scroll. Not verified signed in on production.
+
+## Perfume list: Daily and Special, each with Day and Night (12 December 2026)
+
+Owner asked for perfume sections Daily (Day, Night) and Special (Day, Night).
+- Wear times are now `day` (Daily day), `evening` (Daily night), `special_day`, `special_night` and `gym`, in that order (`wearTimes`, `wearSections` in `src/scent.ts`). Older `festive` values, on bottles or pairing `when`, are read as Special night (`legacyWearTime`, `normalWearTime`), and are rewritten as `special_night` when the bottle is next saved.
+- List view: a "Daily" section with "Day" and "Night" subsections, a "Special" section with the same, then Gym, No wear time set and Finished. Empty sections and subsections are hidden. Card chips read "Daily day", "Special night" and so on.
+- Item sheet: "When do you wear it?" shows rows Daily [Day][Night], Special [Day][Night], then [Gym]. Pairing "Best for" uses the full labels.
+- Outfit scent ranking: the Festive purpose now asks for Special day before 5 pm and Special night after; any special bottle still counts as a match.
+- Migration `20261212131416_wardrobe_special_wear_times` (APPLIED 12 December 2026 under the standing authorization): widens `items_wear_time_check` to also allow `special_day` and `special_night`; every older value (including `festive`, for stale cached clients) stays valid; no rows changed. Before: 46 items, 1 membership, 2 bottles on `festive` (they show as Special night). After: same counts, new constraint confirmed.
+Verified: build; unit/DB 42/42 (PGlite accepts the new values and rejects unknown ones; legacy festive mapping; festive purpose by hour); UI 22/22; sample-mode screenshots at 390px of the list and sheet, no console errors.

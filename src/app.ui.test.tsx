@@ -297,7 +297,7 @@ test("perfume shelf shows wear time and bottle on a short card", async () => {
   const cdnim = screen.getByRole("button", { name: "Open Club de Nuit Intense Man" });
   expect(cdnim.textContent).toContain("105 ml");
   expect(cdnim.textContent).toContain("Running low");
-  expect(cdnim.textContent).toContain("Evening");
+  expect(cdnim.textContent).toContain("Daily night");
   // Scent tags and how it feels stay in the sheet to keep the card short.
   expect(cdnim.textContent).not.toContain("Smoky");
 });
@@ -306,7 +306,7 @@ test("running low adds a refill, and buying it tops up the same bottle", async (
   await openPerfumes();
   fireEvent.click(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0]);
   const form = screen.getByRole("dialog", { name: "Bleu de Chanel" });
-  fireEvent.click(within(within(form).getByRole("group", { name: "When do you wear it?" })).getByRole("button", { name: "Festive" }));
+  fireEvent.click(within(within(form).getByRole("group", { name: "When do you wear it?" })).getByRole("button", { name: "Special night" }));
   fireEvent.click(within(within(form).getByRole("group", { name: "How much is left" })).getByRole("button", { name: "Running low" }));
   expect((within(form).getByLabelText("Add a refill to my buy list") as HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -341,10 +341,12 @@ test("the perfume list groups by when, with no filter bar or role view", async (
   expect(within(views).getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe("true");
   expect(within(views).queryByRole("button", { name: "By when" })).toBeNull();
   expect(screen.queryByRole("group", { name: "Filter perfumes" })).toBeNull();
-  const evening = screen.getByRole("region", { name: "Evening" });
+  const daily = screen.getByRole("region", { name: "Daily" });
+  const evening = within(daily).getByRole("region", { name: "Daily night" });
   expect(within(evening).getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
   expect(within(evening).getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
-  expect(within(screen.getByRole("region", { name: "Day" })).queryByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeNull();
+  expect(within(within(daily).getByRole("region", { name: "Daily day" })).queryByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeNull();
+  expect(within(daily).getByRole("heading", { name: /^Night/ })).toBeTruthy();
   expect(within(views).queryByRole("button", { name: "By role" })).toBeNull();
 });
 
@@ -359,7 +361,7 @@ test("pairings can be created, edited with notes, and deleted", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Edit Club de Nuit Intense Man + Bleu de Chanel" }));
   let sheet = screen.getByRole("dialog", { name: "Edit pairing" });
   fireEvent.click(within(within(sheet).getByRole("group", { name: "How did it go?" })).getByRole("button", { name: "Testing" }));
-  fireEvent.click(within(within(sheet).getByRole("group", { name: "Best for" })).getByRole("button", { name: "Evening" }));
+  fireEvent.click(within(within(sheet).getByRole("group", { name: "Best for" })).getByRole("button", { name: "Daily night" }));
   fireEvent.change(within(sheet).getByLabelText(/Your notes/), { target: { value: "2 sprays CDNIM, 1 Bleu on top." } });
   fireEvent.click(within(sheet).getByRole("button", { name: /Save pairing/ }));
   expect(await screen.findByText("Club de Nuit Intense Man + Bleu de Chanel saved.")).toBeTruthy();

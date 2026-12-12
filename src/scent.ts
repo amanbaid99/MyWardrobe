@@ -7,14 +7,25 @@ import { isActive, layeringPartners, type Item } from "./domain.ts";
  * wears, how much is left) plus the time of day and the weather or month.
  */
 
-export const wearTimes = ["day", "evening", "festive", "gym"] as const;
+/** Daily day, daily night ("evening"), special day, special night, gym. Older "festive" reads as special night. */
+export const wearTimes = ["day", "evening", "special_day", "special_night", "gym"] as const;
 export type WearTime = (typeof wearTimes)[number];
 export const wearTimeLabels: Record<WearTime, string> = {
-  day: "Day",
-  evening: "Evening",
+  day: "Daily day",
+  evening: "Daily night",
+  special_day: "Special day",
+  special_night: "Special night",
   gym: "Gym",
-  festive: "Festive",
 };
+/** How the shelf and the item sheet group wear times. */
+export const wearSections: { key: string; title: string; times: { time: WearTime; label: string }[] }[] = [
+  { key: "daily", title: "Daily", times: [{ time: "day", label: "Day" }, { time: "evening", label: "Night" }] },
+  { key: "special", title: "Special", times: [{ time: "special_day", label: "Day" }, { time: "special_night", label: "Night" }] },
+  { key: "gym", title: "Gym", times: [{ time: "gym", label: "Gym" }] },
+];
+export const isSpecial = (t: string) => t === "special_day" || t === "special_night";
+/** Maps the older "festive" value to special night. */
+export const legacyWearTime = (t: string) => (t === "festive" ? "special_night" : t);
 
 export const scentTags = [
   "fresh",
@@ -56,7 +67,11 @@ export function toggleIn<T extends string>(value: string | undefined, entry: T, 
   return allowed.filter((a) => next.includes(a)).join(",");
 }
 
-export const timesOf = (p: Item) => listOf(p.wear_time, wearTimes);
+export const timesOf = (p: Item) => listOf(normalWearTime(p.wear_time), wearTimes);
+/** A wear_time value with older "festive" read as special night. */
+export function normalWearTime(value: string | undefined) {
+  return (value || "").split(",").map((t) => legacyWearTime(t.trim())).join(",");
+}
 export const tagsOf = (p: Item) => listOf(p.scent_tags, scentTags);
 
 /** Local calendar day as YYYY-MM-DD (not UTC, so late evenings count as today). */
@@ -105,8 +120,10 @@ export function momentOf(ctx: ScentContext): WearTime {
   const p = ctx.purpose || "now";
   if (p === "work") return "day";
   if (p === "out") return "evening";
-  if (p === "gym" || p === "festive") return p;
-  return ctx.now.getHours() >= 17 || ctx.now.getHours() < 4 ? "evening" : "day";
+  const night = ctx.now.getHours() >= 17 || ctx.now.getHours() < 4;
+  if (p === "gym") return p;
+  if (p === "festive") return night ? "special_night" : "special_day";
+  return night ? "evening" : "day";
 }
 
 export type Pick = { item: Item; score: number; reasons: string[]; partner?: string };
@@ -133,13 +150,14 @@ export function scorePerfume(p: Item, ctx: ScentContext, all: Item[] = []): Pick
   const { climate, why } = climateOf(ctx.now, ctx.tempC);
 
   // 1. Right time to wear it.
-  if (times.includes(moment)) {
-    score += 3;
+  const festive = isSpecial(moment);
+  if (times.includes(moment) || (festive && times.some(isSpecial))) {
+    score += times.includes(moment) ? 3 : 2;
     reasons.push(
-      moment === "day" ? "A day scent" : moment === "evening" ? "Made for evenings" : moment === "gym" ? "Your gym scent" : "Saved for festive days",
+      moment === "day" ? "A day scent" : moment === "evening" ? "Made for evenings" : moment === "gym" ? "Your gym scent" : "Saved for special days",
     );
   } else if (times.length) {
-    score -= moment === "gym" || moment === "festive" ? 1 : 2;
+    score -= moment === "gym" || festive ? 1 : 2;
     if (times.length === 1 && times[0] === "gym") score -= 2;
   } else if (moment === "evening" && isHeavy) {
     score += 1;
@@ -148,9 +166,9 @@ export function scorePerfume(p: Item, ctx: ScentContext, all: Item[] = []): Pick
     score += 1;
     reasons.push("Light enough for the day");
   }
-  if (moment === "festive" && (isHeavy || p.subcategory === "attar")) {
+  if (festive && (isHeavy || p.subcategory === "attar")) {
     score += 1.5;
-    if (!times.includes("festive")) reasons.push(p.subcategory === "attar" ? "An attar suits the occasion" : "Rich and celebratory");
+    if (!times.some(isSpecial)) reasons.push(p.subcategory === "attar" ? "An attar suits the occasion" : "Rich and celebratory");
   }
   if (ctx.purpose === "work" && tags.some((t) => t === "oud" || t === "smoky" || t === "sweet")) score -= 1.5;
   if (moment === "gym" && isHeavy) score -= 2;

@@ -13,7 +13,7 @@ import {
   verdicts,
   type Pairing,
 } from "./pairing";
-import { bottleSummary, tagsOf, timesOf, wearTimeLabels, wearTimes, type WearTime } from "./scent";
+import { timesOf, wearSections, wearTimeLabels, wearTimes, type WearTime } from "./scent";
 import { FavouriteButton, Segmented, Sheet, Stars, tint } from "./ui";
 import { FragranceWheel } from "./Wheel";
 
@@ -66,7 +66,7 @@ export function Perfumes({
   const byRating = (a: Item, b: Item) => (b.rating || 0) - (a.rating || 0) || a.display_name.localeCompare(b.display_name);
   const shown = [...all].sort(byRating);
   const finishedGroup = finished.length
-    ? [{ key: "finished", title: "Finished", hint: "", items: [...finished].sort(byRating) }]
+    ? [{ key: "finished", title: "Finished", items: [...finished].sort(byRating) }]
     : [];
 
   const card = (p: Item) => (
@@ -80,18 +80,28 @@ export function Perfumes({
     />
   );
 
-  const groups =
+  type Sub = { key: string; title: string; label: string; items: Item[] };
+  type Group = { key: string; title: string; items: Item[]; subs?: Sub[] };
+  const byWhen = shelfEnabled ? groupByWhen(shown) : [];
+  const inTime = (t: string) => byWhen.find((g) => g.key === t)?.items || [];
+  const groups: Group[] =
     view === "list"
       ? [
           ...(shelfEnabled
-            ? groupByWhen(shown).map((g) => ({
-                key: g.key,
-                title: g.key === "unset" ? "No wear time set" : wearTimeLabels[g.key as WearTime],
-                hint: "",
-                items: g.items,
-              }))
+            ? [
+                ...wearSections.map((sec) => {
+                  const subs = sec.times
+                    .map(({ time, label }) => ({ key: time, title: label, label: wearTimeLabels[time], items: inTime(time) }))
+                    .filter((sub) => sub.items.length > 0);
+                  // A section with one time (Gym) lists its bottles directly.
+                  return sec.times.length === 1
+                    ? { key: sec.key, title: sec.title, items: subs[0]?.items || [] }
+                    : { key: sec.key, title: sec.title, items: [...new Set(subs.flatMap((sub) => sub.items))], subs };
+                }),
+                { key: "unset", title: "No wear time set", items: inTime("unset") },
+              ].filter((g) => g.items.length > 0)
             : shown.length
-              ? [{ key: "all", title: "On your shelf", hint: "", items: shown }]
+              ? [{ key: "all", title: "On your shelf", items: shown }]
               : []),
           ...finishedGroup,
         ]
@@ -175,8 +185,18 @@ export function Perfumes({
                 {g.title} <small className="muted">{g.items.length}</small>
               </h2>
             </div>
-            {g.hint && <p className="muted small group-hint">{g.hint}</p>}
-            <div className="perfume-list">{g.items.map(card)}</div>
+            {g.subs ? (
+              g.subs.map((sub) => (
+                <section key={sub.key} className="subgroup" aria-label={sub.label}>
+                  <h3>
+                    {sub.title} <small className="muted">{sub.items.length}</small>
+                  </h3>
+                  <div className="perfume-list">{sub.items.map(card)}</div>
+                </section>
+              ))
+            ) : (
+              <div className="perfume-list">{g.items.map(card)}</div>
+            )}
           </section>
         ))
       )}
