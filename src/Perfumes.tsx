@@ -1,20 +1,10 @@
-import { useMemo, useState } from "react";
-import { isActive, isArchived, nice, type Item, type PairVerdict } from "./domain";
+import { useState } from "react";
+import { isActive, isArchived, type Item } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
-import {
-  NOTE_MAX,
-  deletePairing,
-  groupByWhen,
-  pairingsFor,
-  pairingsOf,
-  savePairing,
-  verdictLabels,
-  verdicts,
-  type Pairing,
-} from "./pairing";
-import { timesOf, wearSections, wearTimeLabels, wearTimes, type WearTime } from "./scent";
-import { FavouriteButton, Segmented, Sheet, Stars, tint } from "./ui";
+import { groupByWhen } from "./pairing";
+import { timesOf, wearSections, wearTimeLabels } from "./scent";
+import { FavouriteButton, Segmented, Stars, tint } from "./ui";
 import { FragranceWheel } from "./Wheel";
 
 export function perfumeLineage(p: Item) {
@@ -23,14 +13,7 @@ export function perfumeLineage(p: Item) {
 }
 
 /** "list" groups the shelf by when each perfume is worn. */
-type View = "list" | "wheel" | "pairings";
-type Draft = { baseId: string; topId: string };
-
-const verdictHints: Record<PairVerdict, string> = {
-  keep: "Pairings you liked. Spray the base first, then the top.",
-  testing: "Still trying these out. Check them at 10 minutes, 1 hour and 4 hours.",
-  skip: "Kept so you don't try them again.",
-};
+type View = "list" | "wheel";
 
 export function Perfumes({
   items,
@@ -39,8 +22,6 @@ export function Perfumes({
   onAdd,
   onFavourite,
   shelfEnabled = false,
-  pairingEnabled = false,
-  onSavePerfumes,
 }: {
   items: Item[];
   notesEnabled: boolean;
@@ -49,20 +30,12 @@ export function Perfumes({
   onFavourite?: (item: Item) => void;
   /** Wear time, scent, bottle and wear log columns exist. */
   shelfEnabled?: boolean;
-  /** The layer_with column exists, so pairings can be saved. */
-  pairingEnabled?: boolean;
-  /** Saves perfumes whose pairings changed, then shows the message. */
-  onSavePerfumes?: (changed: Item[], message: string) => Promise<void>;
   now?: Date;
 }) {
   const [view, setView] = useState<View>("list");
-  const [editing, setEditing] = useState<Pairing | Draft | null>(null);
-  const newPairing = () => setEditing({ baseId: "", topId: "" });
   const bottles = items.filter((i) => i.category === "fragrance");
   const all = bottles.filter(isActive);
   const finished = bottles.filter(isArchived);
-  const pairings = useMemo(() => (pairingEnabled ? pairingsOf(items) : []), [items, pairingEnabled]);
-  const canPair = pairingEnabled && notesEnabled && !!onSavePerfumes;
   const byRating = (a: Item, b: Item) => (b.rating || 0) - (a.rating || 0) || a.display_name.localeCompare(b.display_name);
   const shown = [...all].sort(byRating);
   const finishedGroup = finished.length
@@ -114,18 +87,11 @@ export function Perfumes({
           <h1>Perfumes</h1>
           <p className="muted">
             {all.length} {all.length === 1 ? "bottle" : "bottles"}
-            {canPair && pairings.length > 0 && ` · ${pairings.length} ${pairings.length === 1 ? "pairing" : "pairings"}`}
           </p>
         </div>
-        {view === "pairings" ? (
-          <button className="primary" onClick={newPairing} disabled={all.length < 2}>
-            <Icon name="plus" /> New pairing
-          </button>
-        ) : (
-          <button className="primary" onClick={onAdd}>
-            <Icon name="plus" /> Add perfume
-          </button>
-        )}
+        <button className="primary" onClick={onAdd}>
+          <Icon name="plus" /> Add perfume
+        </button>
       </header>
       {!notesEnabled && (
         <p className="notice">
@@ -140,7 +106,6 @@ export function Perfumes({
           options={[
             { value: "list", label: "List" },
             { value: "wheel", label: "Wheel" },
-            ...(canPair ? [{ value: "pairings", label: "Pairings", count: pairings.length }] : []),
           ]}
         />
       )}
@@ -155,24 +120,8 @@ export function Perfumes({
             <Icon name="plus" /> Add a perfume
           </button>
         </div>
-      ) : view === "pairings" ? (
-        <PairingList
-          pairings={pairings}
-          canAdd={all.length >= 2}
-          onNew={newPairing}
-          onEdit={setEditing}
-          onDelete={async (p) => {
-            if (!onSavePerfumes || !confirm(`Delete the pairing ${p.base.display_name} + ${p.top.name}?`)) return;
-            await onSavePerfumes(deletePairing(items, p), `${p.base.display_name} + ${p.top.name} deleted.`);
-          }}
-        />
       ) : view === "wheel" ? (
-        <FragranceWheel
-          items={items}
-          pairedKeys={new Set(pairings.map((p) => p.key))}
-          onOpen={onOpen}
-          onTry={canPair ? (idea) => setEditing({ baseId: idea.base.item_id, topId: idea.top.item_id }) : undefined}
-        />
+        <FragranceWheel items={items} onOpen={onOpen} />
       ) : groups.length === 0 ? (
         <div className="empty small">
           <p className="muted">Nothing here yet.</p>
@@ -199,18 +148,6 @@ export function Perfumes({
             )}
           </section>
         ))
-      )}
-      {editing && onSavePerfumes && (
-        <PairingSheet
-          items={items}
-          editing={"key" in editing ? editing : null}
-          initial={"key" in editing ? undefined : editing}
-          onClose={() => setEditing(null)}
-          onSave={async (changed, message) => {
-            await onSavePerfumes(changed, message);
-            setEditing(null);
-          }}
-        />
       )}
     </section>
   );
@@ -261,256 +198,5 @@ function PerfumeCard({
       </button>
       <FavouriteButton item={p} onToggle={onFavourite} />
     </article>
-  );
-}
-
-function PairingList({
-  pairings,
-  canAdd,
-  onNew,
-  onEdit,
-  onDelete,
-}: {
-  pairings: Pairing[];
-  canAdd: boolean;
-  onNew: () => void;
-  onEdit: (p: Pairing) => void;
-  onDelete: (p: Pairing) => Promise<void>;
-}) {
-  const [error, setError] = useState("");
-  if (!pairings.length)
-    return (
-      <div className="empty">
-        <Icon name="perfume" />
-        <h2>No pairings yet</h2>
-        <p className="muted">
-          Pick two perfumes, spray the heavier one first and the lighter one on top, then note how it smells after 10
-          minutes, 1 hour and 4 hours.
-        </p>
-        {canAdd ? (
-          <button className="primary" onClick={onNew}>
-            <Icon name="plus" /> New pairing
-          </button>
-        ) : (
-          <p className="muted small">Add at least two perfumes to start pairing.</p>
-        )}
-      </div>
-    );
-  return (
-    <>
-      {error && <p className="notice">{error}</p>}
-      {verdicts.map((v) => {
-        const group = pairings.filter((p) => p.verdict === v);
-        if (!group.length) return null;
-        return (
-          <section key={v} className="group" aria-label={verdictLabels[v]}>
-            <div className="group-head">
-              <h2>
-                {verdictLabels[v]} <small className="muted">{group.length}</small>
-              </h2>
-            </div>
-            <p className="muted small group-hint">{verdictHints[v]}</p>
-            <div className="pairing-list">
-              {group.map((p) => (
-                <article key={p.key} className={`pairing ${p.verdict}`} aria-label={`${p.base.display_name} + ${p.top.name}`}>
-                  <div className="pairing-art" aria-hidden="true">
-                    <span style={tint(p.base)}>
-                      <Garment item={p.base} />
-                    </span>
-                    <b>+</b>
-                    <span style={p.top.item ? tint(p.top.item) : undefined}>
-                      {p.top.item ? <Garment item={p.top.item} /> : <Icon name="perfume" />}
-                    </span>
-                  </div>
-                  <div className="pairing-text">
-                    <span className="perfume-name">
-                      {p.base.display_name} + {p.top.name}
-                    </span>
-                    <span className="muted small">
-                      Spray {p.base.display_name} first, then {p.top.name} on top.
-                    </span>
-                    <span className="scent-tags">
-                      <span className={`verdict ${p.verdict}`}>{verdictLabels[p.verdict]}</span>
-                      {p.when && <span className="when">{wearTimeLabels[p.when]}</span>}
-                      {p.top.status !== "on shelf" && (
-                        <span>{p.top.name} {p.top.status === "gone" ? "removed" : "finished"}</span>
-                      )}
-                    </span>
-                    {p.note && <p className="pairing-note">{p.note}</p>}
-                  </div>
-                  <div className="pairing-actions">
-                    <button className="ghost" onClick={() => onEdit(p)} aria-label={`Edit ${p.base.display_name} + ${p.top.name}`}>
-                      <Icon name="edit" /> Edit
-                    </button>
-                    <button
-                      className="ghost danger"
-                      aria-label={`Delete ${p.base.display_name} + ${p.top.name}`}
-                      onClick={() => {
-                        setError("");
-                        onDelete(p).catch((e) => setError((e as Error).message));
-                      }}
-                    >
-                      <Icon name="trash" /> Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        );
-      })}
-    </>
-  );
-}
-
-function PairingSheet({
-  items,
-  editing,
-  initial,
-  onClose,
-  onSave,
-}: {
-  items: Item[];
-  editing: Pairing | null;
-  initial?: Draft;
-  onClose: () => void;
-  onSave: (changed: Item[], message: string) => Promise<void>;
-}) {
-  const [baseId, setBaseId] = useState(editing?.base.item_id || initial?.baseId || "");
-  const [topId, setTopId] = useState(editing?.top.item_id || initial?.topId || "");
-  const [verdict, setVerdict] = useState<PairVerdict>(editing?.verdict || "testing");
-  const [when, setWhen] = useState<WearTime | "">(editing?.when || "");
-  const [note, setNote] = useState(editing?.note || "");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  // Shelf perfumes, plus the two in the pairing being edited even if finished or removed.
-  const options = items
-    .filter((i) => i.category === "fragrance" && isActive(i) && i.subcategory !== "deodorant")
-    .map((i) => ({ id: i.item_id, name: i.display_name, note: "" }));
-  if (editing) {
-    for (const [id, name, status] of [
-      [editing.base.item_id, editing.base.display_name, isActive(editing.base) ? "on shelf" : "finished"],
-      [editing.top.item_id, editing.top.name, editing.top.status],
-    ])
-      if (!options.some((o) => o.id === id)) options.push({ id, name, note: status === "gone" ? "removed" : "finished" });
-  }
-  const name = (id: string) => options.find((o) => o.id === id)?.name || "";
-
-  async function save() {
-    setError("");
-    setBusy(true);
-    try {
-      const changed = savePairing(items, { baseId, topId, verdict, when, note }, editing);
-      await onSave(changed, `${name(baseId)} + ${name(topId)} ${editing ? "saved" : "added"}.`);
-    } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
-    }
-  }
-
-  const picker = (legend: string, value: string, other: string, set: (id: string) => void) => (
-    <fieldset>
-      <legend>{legend}</legend>
-      <div className="choice-chips">
-        {options.map((o) => (
-          <button
-            type="button"
-            key={o.id}
-            aria-pressed={value === o.id}
-            disabled={o.id === other || (!!o.note && !editing)}
-            className={value === o.id ? "choice-chip chosen" : "choice-chip"}
-            onClick={() => set(o.id)}
-          >
-            {o.name}
-            {o.note && <small> {o.note}</small>}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-
-  return (
-    <Sheet
-      title={editing ? "Edit pairing" : "New pairing"}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className="ghost" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button type="button" className="primary" onClick={() => void save()} disabled={busy || !baseId || !topId}>
-            <Icon name="check" /> {editing ? "Save pairing" : "Add pairing"}
-          </button>
-        </>
-      }
-    >
-      <div className="fields">
-        {picker("Spray first (base)", baseId, topId, setBaseId)}
-        {picker("Then on top", topId, baseId, setTopId)}
-        {baseId && topId && (
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              setBaseId(topId);
-              setTopId(baseId);
-            }}
-          >
-            <Icon name="shuffle" /> Swap order
-          </button>
-        )}
-        <fieldset>
-          <legend>How did it go?</legend>
-          <div className="choice-chips">
-            {verdicts.map((v) => (
-              <button
-                type="button"
-                key={v}
-                aria-pressed={verdict === v}
-                className={verdict === v ? "choice-chip chosen" : "choice-chip"}
-                onClick={() => setVerdict(v)}
-              >
-                {verdictLabels[v]}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Best for</legend>
-          <div className="choice-chips">
-            {(["", ...wearTimes] as const).map((t) => (
-              <button
-                type="button"
-                key={t || "any"}
-                aria-pressed={when === t}
-                className={when === t ? "choice-chip chosen" : "choice-chip"}
-                onClick={() => setWhen(t)}
-              >
-                {t ? wearTimeLabels[t] : "Any time"}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <label>
-          Your notes
-          <textarea
-            rows={4}
-            maxLength={NOTE_MAX}
-            value={note}
-            placeholder="Sprays of each, how the opening and dry-down smelled, how long it lasted, compliments…"
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <small className="muted">
-            {note.length}/{NOTE_MAX}
-          </small>
-        </label>
-        {error && (
-          <p className="notice" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-    </Sheet>
   );
 }

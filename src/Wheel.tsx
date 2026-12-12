@@ -1,5 +1,4 @@
 import { garmentFill } from "./Garment";
-import { Icon } from "./Icon";
 import type { Item } from "./domain";
 import {
   families,
@@ -8,10 +7,8 @@ import {
   familyOf,
   groupLabels,
   onWheel,
-  pairingIdeas,
   type FamilyGroup,
   type FamilyKey,
-  type Idea,
 } from "./wheel";
 
 const C = 170;
@@ -72,24 +69,13 @@ function inkOn(hex: string) {
   return lum > 0.6 ? "#26221e" : "#ffffff";
 }
 
-export function FragranceWheel({
-  items,
-  pairedKeys,
-  onOpen,
-  onTry,
-}: {
-  items: Item[];
-  pairedKeys: Set<string>;
-  onOpen: (item: Item) => void;
-  onTry?: (idea: Idea) => void;
-}) {
+export function FragranceWheel({ items, onOpen }: { items: Item[]; onOpen: (item: Item) => void }) {
   const shelf = items.filter(onWheel).sort((a, b) => a.display_name.localeCompare(b.display_name));
   const placed = shelf.map((item) => ({ item, family: familyOf(item) }));
   const unplaced = placed.filter((p) => !p.family).map((p) => p.item);
   const byFamily = new Map<FamilyKey, { item: Item; estimated: boolean }[]>();
   for (const p of placed)
     if (p.family) byFamily.set(p.family.key, [...(byFamily.get(p.family.key) || []), { item: p.item, estimated: p.family.estimated }]);
-  const ideas = pairingIdeas(items, pairedKeys);
   const groupCount = (g: FamilyGroup) =>
     placed.filter((p) => p.family && familyByKey[p.family.key].group === g).length;
 
@@ -164,36 +150,9 @@ export function FragranceWheel({
           ))}
         </div>
         <p className="muted small wheel-tip">
-          Neighbours on the wheel blend. Across the wheel they contrast: a fresh scent sprayed over a warm one.
+          Neighbouring families smell alike; families across the wheel are opposites.
         </p>
       </div>
-
-      {ideas.length > 0 && (
-        <section className="group" aria-label="Pairings to try">
-          <div className="group-head">
-            <h2>Pairings to try</h2>
-          </div>
-          <p className="muted small group-hint">From where your bottles sit. Not tried yet.</p>
-          <div className="idea-list">
-            {ideas.map((idea) => (
-              <article key={idea.base.item_id + idea.top.item_id} className="idea">
-                <span className={`badge ${idea.kind === "contrast" ? "clone" : ""}`}>
-                  {idea.kind === "contrast" ? "Contrast" : "Blend"}
-                </span>
-                <span className="perfume-name">
-                  {idea.base.display_name} + {idea.top.display_name}
-                </span>
-                <span className="muted small">{idea.why}</span>
-                {onTry && (
-                  <button className="secondary" onClick={() => onTry(idea)}>
-                    <Icon name="plus" /> Try this pairing
-                  </button>
-                )}
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="group" aria-label="Where each perfume sits">
         <div className="group-head">

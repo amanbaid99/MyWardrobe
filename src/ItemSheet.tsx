@@ -20,7 +20,6 @@ import {
 } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
-import { isActive, layeringPartners, type LayerRef } from "./domain";
 import {
   fillLabels,
   fillLevels,
@@ -43,7 +42,6 @@ export function ItemSheet({
   initial,
   canAnalyse,
   collection,
-  layeringEnabled,
   notesEnabled,
   shelfEnabled = false,
   onSave,
@@ -53,7 +51,6 @@ export function ItemSheet({
   initial: Item;
   canAnalyse: boolean;
   collection: Item[];
-  layeringEnabled: boolean;
   notesEnabled: boolean;
   /** Wear time, scent, bottle size and fill level columns exist. */
   shelfEnabled?: boolean;
@@ -524,13 +521,6 @@ export function ItemSheet({
                           )}
                         </>
                       )}
-                      {layeringEnabled && (
-                        <LayerPicker
-                          draft={draft}
-                          collection={collection}
-                          onChange={(layer_with) => set({ layer_with })}
-                        />
-                      )}
                     </>
                   )}
                 </>
@@ -641,86 +631,6 @@ export function ItemSheet({
         </div>
       </form>
     </Sheet>
-  );
-}
-
-/**
- * Pick perfumes from the shelf that this one layers well with. Entries for
- * perfumes that are finished or deleted stay until removed by hand.
- */
-function LayerPicker({
-  draft,
-  collection,
-  onChange,
-}: {
-  draft: Item;
-  collection: Item[];
-  onChange: (refs: LayerRef[]) => void;
-}) {
-  const chosen = draft.layer_with || [];
-  const has = (id: string) => chosen.some((r) => r.item_id === id);
-  const shelf = collection.filter(
-    (i) =>
-      i.category === "fragrance" && isActive(i) && i.item_id !== draft.item_id,
-  );
-  const offShelf = layeringPartners(draft, collection).filter(
-    (p) => p.status !== "on shelf",
-  );
-  const toggle = (item: Item) =>
-    onChange(
-      has(item.item_id)
-        ? chosen.filter((r) => r.item_id !== item.item_id)
-        : [...chosen, { item_id: item.item_id, name: item.display_name }].slice(
-            0,
-            20,
-          ),
-    );
-  return (
-    <fieldset>
-      <legend>Layers well with</legend>
-      {shelf.length === 0 && offShelf.length === 0 ? (
-        <p className="muted small">
-          Add more perfumes to note which ones you layer this with.
-        </p>
-      ) : (
-        <div
-          className="choice-chips"
-          role="group"
-          aria-label="Layers well with"
-        >
-          {shelf.map((p) => (
-            <button
-              type="button"
-              key={p.item_id}
-              aria-pressed={has(p.item_id)}
-              className={has(p.item_id) ? "choice-chip chosen" : "choice-chip"}
-              onClick={() => toggle(p)}
-            >
-              {p.display_name}
-            </button>
-          ))}
-          {offShelf.map((p) => (
-            <button
-              type="button"
-              key={p.item_id}
-              aria-pressed="true"
-              aria-label={`Remove ${p.name} (${p.status === "gone" ? "removed" : "finished"})`}
-              className="choice-chip chosen off-shelf"
-              onClick={() =>
-                onChange(chosen.filter((r) => r.item_id !== p.item_id))
-              }
-            >
-              {p.name}{" "}
-              <small>{p.status === "gone" ? "removed" : "finished"}</small>{" "}
-              <Icon name="close" />
-            </button>
-          ))}
-        </div>
-      )}
-      <p className="muted small">
-        Saved by name, so this note stays even after a bottle runs out.
-      </p>
-    </fieldset>
   );
 }
 

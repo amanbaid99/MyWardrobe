@@ -1171,26 +1171,6 @@ main {
   color: var(--ink-3);
   font-size: 0.72rem;
 }
-.idea-list {
-  display: grid;
-  gap: 12px;
-}
-@media (min-width: 700px) {
-  .idea-list {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  }
-}
-.idea {
-  display: grid;
-  gap: 8px;
-  padding: 14px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-.idea button {
-  justify-self: start;
-}
 .family-pick {
   display: grid;
   gap: 6px;

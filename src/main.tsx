@@ -330,11 +330,6 @@ export function App() {
           : `${count(done)} updated.`,
     );
   }
-  /** Saves perfumes whose pairings changed (one or two bottles), then confirms. */
-  async function savePerfumes(changed: Item[], message: string) {
-    for (const item of changed) upsert(await persist(item));
-    setToast(message);
-  }
   async function saveOutfit(name: string, ids: string[]) {
     let saved: Outfit;
     if (demo)
@@ -388,7 +383,6 @@ export function App() {
   // Newer columns are detected from loaded items, so an older database degrades gracefully.
   const hasColumn = (key: keyof Item) =>
     upgraded && (demo || items.length === 0 || items.some((i) => key in i));
-  const layering = hasColumn("layer_with");
   const buyList = hasColumn("want_priority");
   const shelf = hasColumn("fill_level");
   const email = session?.user.email || "";
@@ -545,8 +539,6 @@ export function App() {
                 onAdd={() => add("fragrance")}
                 onFavourite={favourite}
                 shelfEnabled={shelf}
-                pairingEnabled={layering}
-                onSavePerfumes={savePerfumes}
               />
             ) : (
               <Closet
@@ -598,7 +590,6 @@ export function App() {
           initial={editing}
           canAnalyse={live}
           collection={items}
-          layeringEnabled={layering}
           notesEnabled={upgraded}
           shelfEnabled={shelf}
           onSave={saveItem}
