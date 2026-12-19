@@ -444,3 +444,7 @@ Owner asked to add Rasasi Emotions deo to Daily day. The earlier Emotions deodor
 ## Five new stitched formals added (19 December 2026)
 
 Owner sent photos of 2 trousers and 3 newly stitched formal shirts and asked to add them. Photos were viewed in chat only, not stored anywhere. Guarded insert (exactly 1 membership, one owner, no name clashes), 5 rows, all formal, season all, usage out, notes end "New, stitched.": Beige check formal shirt (beige, checked, beige/white/thin navy), Black formal shirt, Pink striped formal shirt (pink/white pinstripe), Navy formal trousers, Light grey formal trousers. Full sleeves assumed for the shirts; fit and material left unknown. No code change.
+
+## Three more shirts added (19 December 2026)
+
+From the owner's photos (viewed in chat only, not stored). Guarded insert, 3 rows: Maroon half-sleeve shirt (Snitch, maroon, solid, casual, half sleeve, matching their other Snitch half-sleeves); Maroon and navy check shirt (Abercrombie & Fitch, multicolour, checked, casual, full sleeve, fit slim for the label's "Muscle", size M in notes); Light blue striped formal shirt (light blue, white pinstripe, formal, full sleeve). No code change.
