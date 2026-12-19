@@ -440,3 +440,7 @@ Verified: build; unit/DB 42/42; UI 21/21 (pairing UI test replaced by an absence
 ## Rasasi Emotions deodorant added (12 December 2026)
 
 Owner asked to add Rasasi Emotions deo to Daily day. The earlier Emotions deodorant row no longer existed (deleted at some point), so one row was inserted in a guarded block (exactly 1 membership, one owner across fragrance items, no existing "Emotions" row): name Emotions, brand Rasasi, fragrance / deodorant, wear time day, colour unknown. Deodorants stay off the wheel and out of scent suggestions as before. No code change.
+
+## Five new stitched formals added (19 December 2026)
+
+Owner sent photos of 2 trousers and 3 newly stitched formal shirts and asked to add them. Photos were viewed in chat only, not stored anywhere. Guarded insert (exactly 1 membership, one owner, no name clashes), 5 rows, all formal, season all, usage out, notes end "New, stitched.": Beige check formal shirt (beige, checked, beige/white/thin navy), Black formal shirt, Pink striped formal shirt (pink/white pinstripe), Navy formal trousers, Light grey formal trousers. Full sleeves assumed for the shirts; fit and material left unknown. No code change.
