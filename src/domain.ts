@@ -302,6 +302,64 @@ export function draftFromSuggestion(raw: Record<string, unknown>): Item {
   };
 }
 
+/** Fields a fresh photo or description may change on a piece that already exists. */
+const lookFields = ["category", "subcategory", "primary_colour", "colour_hex", "pattern", "sleeve_length", "material"] as const;
+export const lookFieldLabels: Record<(typeof lookFields)[number] | "notes", string> = {
+  category: "kind",
+  subcategory: "type",
+  primary_colour: "colour",
+  colour_hex: "shade",
+  pattern: "pattern",
+  sleeve_length: "sleeve",
+  material: "material",
+  notes: "colour notes",
+};
+
+/**
+ * Refreshes only how a piece looks from a new AI reading. Name, brand,
+ * favourite, occasion, wear groups, wear history and the owner's own notes
+ * are kept. Unknown readings never overwrite a known value. The new colour
+ * and print notes replace an earlier "Also ..." line instead of piling up.
+ */
+export function refreshLook(current: Item, reading: Item): { item: Item; changed: string[] } {
+  if ((current.category === "fragrance") !== (reading.category === "fragrance"))
+    throw new Error(
+      current.category === "fragrance"
+        ? "That looks like clothing, not a perfume bottle. Try another photo."
+        : "That looks like a perfume, not this piece. Try another photo.",
+    );
+  const next: Item = { ...current };
+  const changed: string[] = [];
+  for (const key of lookFields) {
+    const value = reading[key];
+    if (value === undefined || value === null || value === "" || value === "unknown") continue;
+    if (next[key] !== value) {
+      (next as Record<string, unknown>)[key] = value;
+      changed.push(key);
+    }
+  }
+  // A new colour without an exact shade drops the old shade, which belonged to the old colour.
+  if (changed.includes("primary_colour") && !validHex(reading.colour_hex) && validHex(current.colour_hex)) {
+    next.colour_hex = null;
+    changed.push("colour_hex");
+  }
+  const added = (reading.notes || "").split(/(?<=\.)\s+/).filter(Boolean);
+  const print = added.filter((x) => !/^Also /.test(x)).map((x) => x.toLowerCase());
+  const newAlso = added.some((x) => /^Also /.test(x));
+  const own = (current.notes || "")
+    .replace(newAlso ? /(^|\s)Also [a-z ,]+\.\s*/gi : /$^/, "$1")
+    .split(/(?<=\.)\s+/)
+    .filter((x) => x && !print.includes(x.toLowerCase()))
+    .join(" ")
+    .trim();
+  const notes = [own, ...added].filter(Boolean).join(" ").slice(0, 1000);
+  if (notes !== (current.notes || "")) {
+    next.notes = notes;
+    changed.push("notes");
+  }
+  return { item: next, changed: [...new Set(changed)].map((k) => lookFieldLabels[k as keyof typeof lookFieldLabels]) };
+}
+
 export const isActive = (i: Item) => i.lifecycle_status === "active";
 export const isArchived = (i: Item) => i.lifecycle_status === "archived";
 export const isWanted = (i: Item) => i.lifecycle_status === "wanted";

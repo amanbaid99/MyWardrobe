@@ -216,6 +216,51 @@ test("describing a piece fills the form from AI with colours for the drawing", a
   vi.unstubAllGlobals();
 });
 
+test("an existing piece can be refreshed from a new photo, keeping what the owner set", async () => {
+  api.session.mockResolvedValue(liveSession);
+  const saved = {
+    item_id: "s1", display_name: "Maroon and navy check shirt", category: "top", subcategory: "shirt",
+    primary_colour: "multicolour", pattern: "checked", fit: "slim", formality: "casual", notes: "Size M.",
+    lifecycle_status: "active", created_at: "2026-12-19T00:00:00Z", brand: "Abercrombie & Fitch", favourite: true,
+    usage_group: "out", sleeve_length: "unknown", material: "unknown",
+  };
+  api.rpc.mockImplementation(async (name: string, args: { payload?: Record<string, unknown> }) =>
+    name === "wardrobe_bootstrap"
+      ? { data: { access: true, items: [saved] }, error: null }
+      : name === "wardrobe_list_outfits"
+        ? { data: [], error: null }
+        : { data: { ...saved, ...args.payload }, error: null },
+  );
+  vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 800, height: 600, close() {} })));
+  HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage() {} })) as never;
+  HTMLCanvasElement.prototype.toDataURL = vi.fn(() => "data:image/jpeg;base64,/9j/AA==");
+  vi.stubGlobal("fetch", vi.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      item: {
+        category: "top", subcategory: "shirt", primary_colour: "maroon", colour_hex: "#6e2b3a", other_colours: ["navy"],
+        pattern: "checked", pattern_detail: "tartan", sleeve_length: "full", formality: "formal", display_name: "Plaid shirt",
+      },
+    }),
+  })));
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Open Maroon and navy check shirt" }));
+  const edit = screen.queryByRole("button", { name: "Edit" });
+  if (edit) fireEvent.click(edit);
+  fireEvent.change(screen.getByTestId("refresh-photo-input"), { target: { files: [new File(["x"], "p.jpg", { type: "image/jpeg" })] } });
+  expect(await screen.findByText(/Updated from your photo: colour, shade, sleeve, colour notes/)).toBeTruthy();
+  expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Maroon and navy check shirt");
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await waitFor(() => expect(api.rpc).toHaveBeenCalledWith("wardrobe_save_item", expect.anything()));
+  const payload = api.rpc.mock.calls.find((c) => c[0] === "wardrobe_save_item")![1].payload;
+  expect(payload).toMatchObject({
+    item_id: "s1", primary_colour: "maroon", colour_hex: "#6e2b3a", sleeve_length: "full", notes: "Size M. Also navy. Tartan.",
+    formality: "casual", brand: "Abercrombie & Fitch", favourite: true, display_name: "Maroon and navy check shirt",
+  });
+  expect(JSON.stringify(payload)).not.toContain("base64");
+  vi.unstubAllGlobals();
+});
+
 test("returning user sees a loading splash, not the signed-out page", async () => {
   localStorage.setItem("wardrobe-auth-v1", "{}");
   let resolve!: (v: unknown) => void;

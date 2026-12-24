@@ -20,6 +20,10 @@ Only record a material when it is obvious from the photo. Leave anything uncerta
 
 Add a piece offers three ways in: **Upload a photo**, **Describe it** (a few words) and **Add manually**. Photo and description both go to `/api/capture`, which returns the fields above (including `colour_hex`, `other_colours`, `pattern_detail`, `sleeve_length`, `material`). `lookDetails` in `src/domain.ts` cleans them (allowed values only, at most three other colours) and writes the other colours and print into notes. The owner checks the draft before it is saved.
 
+## Updating a piece already in the closet
+
+In the edit sheet (signed in), **Update from photo** and **Describe again** sit under the drawing. They use the same reader, then `refreshLook` in `src/domain.ts` merges the result: only kind, type, colour, exact shade, pattern, sleeve and material can change, and an `unknown` reading never overwrites a known value. Name, brand, favourite, occasion, wear-for groups, wear history and the owner's own notes stay. A new `Also ...` colour line replaces the old one, and print words are not repeated. A new colour without an exact shade clears the old shade. A clothing photo is refused for a perfume and the other way round. The sheet lists what changed, and nothing is saved until Save changes.
+
 ## Outside the app (photos sent to an agent in chat)
 
 1. View the photo in chat only. Never save it to the repository, Supabase or anywhere else.

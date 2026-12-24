@@ -13,6 +13,7 @@ import {
   commonColours,
   groupsOf,
   nice,
+  refreshLook,
   toggleGroup,
   wearGroups,
   wearLabels,
@@ -63,6 +64,9 @@ export function ItemSheet({
   const [draft, setDraft] = useState<Item>(initial);
   const [fromPhoto, setFromPhoto] = useState<"" | "photo" | "words">("");
   const [description, setDescription] = useState("");
+  /** Re-reading a piece already being edited: only how it looks changes. */
+  const [refreshing, setRefreshing] = useState(false);
+  const [updated, setUpdated] = useState<string[] | null>(null);
   const originOf = (i: Item) =>
     i.is_clone ? "clone" : i.inspired_by ? "inspired" : "original";
   const [origin, setOrigin] = useState(originOf(initial));
@@ -88,34 +92,43 @@ export function ItemSheet({
   }
 
   /** Photo or words go to the same reader; the result is a draft to check, never saved directly. */
-  async function readWith(source: "photo" | "words", run: () => Promise<Item>) {
+  async function readWith(source: "photo" | "words", run: () => Promise<Item>, refresh = refreshing) {
     setError("");
     setStep("analysing");
     try {
       const suggestion = await run();
-      setDraft({
-        ...suggestion,
-        display_name: suggestion.display_name || suggestedName(suggestion),
-        lifecycle_status: initial.lifecycle_status,
-        want_priority: initial.want_priority,
-      });
-      setOrigin(originOf(suggestion));
+      if (refresh) {
+        const { item, changed } = refreshLook(draft, suggestion);
+        setDraft(item);
+        setUpdated(changed);
+        setDescription("");
+      } else {
+        setDraft({
+          ...suggestion,
+          display_name: suggestion.display_name || suggestedName(suggestion),
+          lifecycle_status: initial.lifecycle_status,
+          want_priority: initial.want_priority,
+        });
+        setOrigin(originOf(suggestion));
+      }
       setFromPhoto(source);
       setStep("form");
     } catch (e) {
       setError((e as Error).message);
-      setStep(source === "words" ? "describe" : "start");
+      setStep(source === "words" ? "describe" : refresh ? "form" : "start");
     } finally {
       if (fileInput.current) fileInput.current.value = "";
     }
   }
-  function photoChosen(file: File | undefined) {
+  function photoChosen(file: File | undefined, refresh = false) {
     if (!file) return;
-    void readWith("photo", async () => analysePhoto(await resizePhoto(file)));
+    setRefreshing(refresh);
+    void readWith("photo", async () => analysePhoto(await resizePhoto(file)), refresh);
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    setRefreshing(false);
     setBusy(true);
     setError("");
     try {
@@ -147,6 +160,7 @@ export function ItemSheet({
       !confirm(`Delete “${draft.display_name}” permanently?`)
     )
       return;
+    setRefreshing(false);
     setBusy(true);
     setError("");
     try {
@@ -218,7 +232,7 @@ export function ItemSheet({
               </p>
             )}
             <div className="describe-actions">
-              <button type="button" className="ghost" onClick={() => setStep("start")}>
+              <button type="button" className="ghost" onClick={() => setStep(refreshing ? "form" : "start")}>
                 Back
               </button>
               <button className="primary" disabled={!description.trim()}>
@@ -340,6 +354,7 @@ export function ItemSheet({
       }
     >
       <form id="item-form" className="item-form" onSubmit={submit}>
+        <div className="preview-col">
         <div className="preview" style={tint(draft)}>
           <Garment item={draft} />
           {notesEnabled && (
@@ -354,10 +369,47 @@ export function ItemSheet({
             </button>
           )}
           {fromPhoto && (
-            <span className="preview-note">
-              Suggested from your {fromPhoto === "photo" ? "photo" : "description"}. Check and adjust.
+            <span className="preview-note" role="status">
+              {updated
+                ? updated.length
+                  ? `Updated from your ${fromPhoto === "photo" ? "photo" : "description"}: ${updated.join(", ")}. Save to keep.`
+                  : `Your ${fromPhoto === "photo" ? "photo" : "description"} matches what is saved. Nothing changed.`
+                : `Suggested from your ${fromPhoto === "photo" ? "photo" : "description"}. Check and adjust.`}
             </span>
           )}
+        </div>
+        {canAnalyse && !isNew && (
+          <div className="refresh-look">
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*"
+              hidden
+              data-testid="refresh-photo-input"
+              onChange={(e) => photoChosen(e.target.files?.[0], true)}
+            />
+            <button type="button" className="ghost small" disabled={busy} onClick={() => fileInput.current?.click()}>
+              <Icon name="camera" /> Update from photo
+            </button>
+            <button
+              type="button"
+              className="ghost small"
+              disabled={busy}
+              onClick={() => {
+                setRefreshing(true);
+                setError("");
+                setStep("describe");
+              }}
+            >
+              <Icon name="sparkle" /> Describe again
+            </button>
+            {error && refreshing && (
+              <p className="alert" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+        )}
         </div>
         <div className="fields">
           <label>
@@ -678,7 +730,7 @@ export function ItemSheet({
             </label>
             </div>
           </details>
-          {error && (
+          {error && !refreshing && (
             <p className="alert" role="alert">
               {error}
             </p>

@@ -2405,3 +2405,39 @@ main {
   gap: 16px;
   padding-top: 12px;
 }
+.preview-col {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.refresh-look {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+}
+.refresh-look .ghost.small {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.refresh-look .icon {
+  width: 16px;
+  height: 16px;
+}
+.refresh-look .alert {
+  flex-basis: 100%;
+  margin: 0;
+}
+@media (min-width: 700px) {
+  .preview-col {
+    position: sticky;
+    top: 0;
+  }
+  .preview-col .preview {
+    position: relative;
+  }
+}

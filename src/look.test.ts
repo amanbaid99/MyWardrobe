@@ -39,3 +39,47 @@ test("AI look details are cleaned before they reach the form", () => {
   assert.equal(perfume.colour_hex ?? null, null);
   assert.equal(perfume.material, undefined);
 });
+
+test("a new photo refreshes how a piece looks and keeps what the owner set", async () => {
+  const { refreshLook, blankFor } = await import("./domain.ts");
+  const current = {
+    ...blankFor("top"),
+    item_id: "a",
+    display_name: "Maroon and navy check shirt",
+    subcategory: "shirt",
+    primary_colour: "multicolour",
+    pattern: "checked",
+    brand: "Abercrombie & Fitch",
+    favourite: true,
+    formality: "casual",
+    usage_group: "out",
+    notes: "Size M. Also grey.",
+    colour_hex: "#a59a8c",
+    wear_count: 4,
+  };
+  const reading = draftFromSuggestion({
+    category: "top", subcategory: "shirt", primary_colour: "maroon", pattern: "checked", pattern_detail: "tartan",
+    other_colours: ["navy"], sleeve_length: "full", material: "unknown", formality: "formal", display_name: "Plaid shirt", brand: "",
+  });
+  const { item, changed } = refreshLook(current, reading);
+  assert.equal(item.primary_colour, "maroon");
+  assert.equal(item.colour_hex, null);
+  assert.equal(item.sleeve_length, "full");
+  assert.equal(item.notes, "Size M. Also navy. Tartan.");
+  assert.equal(item.display_name, "Maroon and navy check shirt");
+  assert.equal(item.brand, "Abercrombie & Fitch");
+  assert.equal(item.formality, "casual");
+  assert.equal(item.favourite, true);
+  assert.equal(item.wear_count, 4);
+  assert.equal(item.material, current.material);
+  assert.deepEqual(changed, ["colour", "sleeve", "shade", "colour notes"]);
+  assert.equal(refreshLook(item, reading).changed.length, 0);
+  assert.throws(() => refreshLook(current, draftFromSuggestion({ category: "fragrance", subcategory: "parfum" })), /perfume/);
+});
+
+test("a reading with no other colours keeps the earlier colour note", async () => {
+  const { refreshLook, blankFor } = await import("./domain.ts");
+  const current = { ...blankFor("top"), notes: "Size M. Also grey." };
+  const { item } = refreshLook(current, draftFromSuggestion({ category: "top", subcategory: "shirt", primary_colour: "white" }));
+  assert.equal(item.notes, "Size M. Also grey.");
+});
