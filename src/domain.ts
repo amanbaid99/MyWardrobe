@@ -256,6 +256,33 @@ const oneOf = (value: unknown, allowed: string[], fallback: string) =>
   typeof value === "string" && allowed.includes(value.toLowerCase()) ? value.toLowerCase() : fallback;
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
+const sleeves = ["full", "half", "sleeveless"];
+const visibleMaterials = ["denim", "knit", "leather", "suede", "linen", "cotton", "canvas", "wool"];
+/**
+ * The details that make the drawing look like the real piece: exact colour,
+ * sleeve, visible material, and the other colours and print kept in notes
+ * ("Also white, navy. Pinstripe."), which the drawing reads for stripes and checks.
+ */
+export function lookDetails(raw: Record<string, unknown>, category: Category): Partial<Item> {
+  const out: Partial<Item> = {};
+  const hex = text(raw.colour_hex, 7).toLowerCase();
+  if (validHex(hex)) out.colour_hex = hex;
+  if (category === "top" || category === "outerwear" || category === "one_piece")
+    out.sleeve_length = oneOf(raw.sleeve_length, sleeves, "unknown");
+  if (category !== "fragrance") out.material = oneOf(raw.material, visibleMaterials, "unknown");
+  const others = (Array.isArray(raw.other_colours) ? raw.other_colours : [])
+    .map((c) => oneOf(c, Object.keys(colours), ""))
+    .filter((c) => c && c !== "unknown" && c !== "multicolour" && c !== raw.primary_colour)
+    .slice(0, 3)
+    .map((c) => c.replace("_", " "));
+  const detail = text(raw.pattern_detail, 40).replace(/[^a-zA-Z -]/g, "");
+  const notes = [others.length ? `Also ${others.join(", ")}.` : "", detail ? `${detail[0].toUpperCase()}${detail.slice(1)}.` : ""]
+    .filter(Boolean)
+    .join(" ");
+  if (notes) out.notes = notes;
+  return out;
+}
+
 /** Turns untrusted model output into a draft the user reviews before saving. */
 export function draftFromSuggestion(raw: Record<string, unknown>): Item {
   const category = oneOf(raw.category, [...categories], "top") as Category;
@@ -269,6 +296,7 @@ export function draftFromSuggestion(raw: Record<string, unknown>): Item {
     pattern: category === "fragrance" ? "unknown" : oneOf(raw.pattern, patterns, "unknown"),
     formality: oneOf(raw.formality, occasions, "unknown"),
     brand: text(raw.brand, 60),
+    ...lookDetails(raw, category),
     inspired_by: category === "fragrance" ? text(raw.inspired_by, 120) : "",
     is_clone: category === "fragrance" && raw.is_clone === true,
   };

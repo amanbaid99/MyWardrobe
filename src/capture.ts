@@ -15,19 +15,23 @@ export async function resizePhoto(file: File, max = 1280): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 
-export async function analysePhoto(image: string): Promise<Item> {
+export const analysePhoto = (image: string) => analyse({ image });
+/** Same reader as photos, from a few words like "maroon and navy check shirt, slim fit". */
+export const analyseText = (text: string) => analyse({ text: text.trim().slice(0, 600) });
+
+async function analyse(input: { image: string } | { text: string }): Promise<Item> {
   const { data } = await (await db()).auth.getSession();
-  if (!data.session) throw new Error("Sign in to analyse photos.");
+  if (!data.session) throw new Error("image" in input ? "Sign in to analyse photos." : "Sign in to use AI fill-in.");
   const response = await fetch("/api/capture", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${data.session.access_token}`,
     },
-    body: JSON.stringify({ image, consent: true }),
+    body: JSON.stringify({ ...input, consent: true }),
   }).catch(() => null);
   if (!response) throw new Error("Could not reach the photo service. Check your connection.");
   const body = await response.json().catch(() => ({}));
-  if (!response.ok || !body.item) throw new Error(body.error || "Could not read that photo. Fill in the details yourself.");
+  if (!response.ok || !body.item) throw new Error(body.error || ("image" in input ? "Could not read that photo." : "Could not read that description.") + " Fill in the details yourself.");
   return draftFromSuggestion(body.item);
 }

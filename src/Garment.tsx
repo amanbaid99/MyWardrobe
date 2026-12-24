@@ -1,11 +1,12 @@
 import { useId, type ReactNode } from "react";
 import { colours, fillOf, type Item } from "./domain";
+import { accentColours, baseFill, fabricOf, stripeWeight, type Fabric } from "./look";
 
 type GarmentItem = Pick<
   Item,
   "category" | "primary_colour" | "subcategory" | "pattern"
 > &
-  Partial<Pick<Item, "sleeve_length" | "colour_hex" | "brand" | "display_name" | "notes" | "bottle_ml">>;
+  Partial<Pick<Item, "sleeve_length" | "colour_hex" | "brand" | "display_name" | "notes" | "bottle_ml" | "material">>;
 
 /**
  * Perfume bottle proportions by size, all standing on the same floor (y 182):
@@ -73,7 +74,9 @@ const defaultSleeve: Record<string, string> = {
  */
 export function Garment({ item }: { item: GarmentItem }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const fill = garmentFill(item);
+  const fill = baseFill(item);
+  const fabric: Fabric = fabricOf(item);
+  const shapes: string[] = [];
   const dark = luminance(fill) < 0.32;
   const outline = dark ? shade(fill, -0.45) : shade(fill, -0.38);
   const detail = dark ? shade(fill, 0.32) : shade(fill, -0.42);
@@ -96,6 +99,7 @@ export function Garment({ item }: { item: GarmentItem }) {
   };
   /** Body shape with a soft light-to-shadow overlay. */
   const body = (d: string, extra: Record<string, unknown> = {}) => (
+    shapes.push(d),
     <>
       <path d={d} {...base} {...extra} />
       <path d={d} fill={shadeFill} pointerEvents="none" />
@@ -823,50 +827,105 @@ export function Garment({ item }: { item: GarmentItem }) {
     }
   }
 
-  const patternPath =
-    item.pattern === "striped"
-      ? "M0 3H12 M0 9H12"
-      : item.pattern === "checked"
-        ? "M0 4H12 M4 0V12"
-        : "";
+  /* ---------- Surface: print, fabric grain, light and folds ---------- */
+  const contrast = dark ? shade(fill, 0.55) : shade(fill, -0.38);
+  const accents = accentColours(item, 3).filter((c) => c !== fill);
+  const ink = accents[0] || contrast;
+  const ink2 = accents[1] || (dark ? shade(fill, -0.4) : shade(fill, -0.55));
+  const vertical = item.category !== "accessory" || subtype !== "socks";
+  const pin = stripeWeight(item) === "pin";
+  const tile = item.pattern === "checked" ? 18 : item.pattern === "striped" ? (pin ? 7 : 12) : 6;
+  const print =
+    item.pattern === "striped" ? (
+      <path
+        d={vertical ? `M${tile / 2} 0V${tile}` : `M0 ${tile / 2}H${tile}`}
+        stroke={ink}
+        strokeOpacity={pin ? 0.9 : 0.75}
+        strokeWidth={pin ? 0.9 : 4}
+      />
+    ) : item.pattern === "checked" ? (
+      <>
+        <rect width="9" height="18" fill={ink} opacity=".32" />
+        <rect width="18" height="9" fill={ink} opacity=".32" />
+        <path d="M13.5 0V18 M0 13.5H18" stroke={ink2} strokeWidth=".9" opacity=".75" />
+      </>
+    ) : item.pattern === "other" ? (
+      <>
+        <circle cx="1.5" cy="1.5" r="1.1" fill={ink} opacity=".55" />
+        <circle cx="4.5" cy="4.5" r=".7" fill={ink2} opacity=".5" />
+      </>
+    ) : fabric === "denim" ? (
+      <path d="M-1 1L1 -1 M0 6L6 0 M5 7L7 5" stroke={shade(fill, 0.35)} strokeWidth=".7" opacity=".45" />
+    ) : fabric === "knit" ? (
+      <path d="M3 0V6" stroke={shade(fill, -0.3)} strokeWidth="1.3" opacity=".22" />
+    ) : null;
+
+  const grain: Record<Fabric, { freq: string; bump: number; scale: number; shine: boolean }> = {
+    weave: { freq: "0.95", bump: 0.22, scale: 3, shine: false },
+    denim: { freq: "1.3 0.45", bump: 0.3, scale: 3, shine: false },
+    knit: { freq: "1.2 0.14", bump: 0.32, scale: 3.5, shine: false },
+    leather: { freq: "0.06", bump: 0.35, scale: 2, shine: true },
+    suede: { freq: "1.8", bump: 0.25, scale: 2, shine: false },
+    canvas: { freq: "0.75", bump: 0.25, scale: 2.5, shine: false },
+    none: { freq: "0", bump: 0, scale: 0, shine: false },
+  };
+  const g = grain[fabric];
+  const textured = fabric !== "none";
+  const folds = textured && !pair ? creases(item.category, subtype, sleeve) : "";
+
   return (
     <svg
       className="garment-art"
       viewBox="0 0 200 200"
       role="img"
       aria-label={`${item.primary_colour.replaceAll("_", " ")} ${item.subcategory}`}
+      data-fabric={fabric}
     >
       <defs>
-        <pattern
-          id={`${uid}p`}
-          width="12"
-          height="12"
-          patternUnits="userSpaceOnUse"
-        >
-          <rect width="12" height="12" fill={fill} />
-          {patternPath && (
-            <path
-              d={patternPath}
-              stroke={dark ? "#fff" : shade(fill, -0.35)}
-              strokeOpacity={dark ? 0.28 : 0.45}
-              strokeWidth="2"
-            />
-          )}
-          {item.pattern === "other" && (
-            <circle
-              cx="6"
-              cy="6"
-              r="1.8"
-              fill={dark ? "#fff" : shade(fill, -0.4)}
-              opacity=".45"
-            />
-          )}
+        <pattern id={`${uid}p`} width={tile} height={tile} patternUnits="userSpaceOnUse">
+          <rect width={tile} height={tile} fill={fill} />
+          {print}
         </pattern>
         <linearGradient id={`${uid}g`} x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".22" />
-          <stop offset=".5" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity=".14" />
+          <stop offset="0" stopColor="#fff" stopOpacity=".16" />
+          <stop offset=".55" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity=".16" />
         </linearGradient>
+        {textured && (
+          <filter id={`${uid}t`} x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="soft" />
+            <feTurbulence type="fractalNoise" baseFrequency={g.freq} numOctaves="2" seed="7" result="noise" />
+            <feComposite in="noise" in2="soft" operator="arithmetic" k2={g.bump} k3="1" result="height" />
+            <feDiffuseLighting in="height" surfaceScale={g.scale} diffuseConstant="1.18" lightingColor="#fff" result="light">
+              <feDistantLight azimuth="235" elevation="58" />
+            </feDiffuseLighting>
+            <feBlend in="SourceGraphic" in2="light" mode="multiply" result="lit" />
+            {g.shine ? (
+              <>
+                <feSpecularLighting in="soft" surfaceScale="5" specularConstant=".55" specularExponent="18" lightingColor="#fff" result="spec">
+                  <feDistantLight azimuth="235" elevation="50" />
+                </feSpecularLighting>
+                <feComposite in="spec" in2="SourceAlpha" operator="in" result="shine" />
+                <feComposite in="shine" in2="lit" operator="arithmetic" k2=".55" k3="1" result="glossy" />
+                <feComposite in="glossy" in2="SourceAlpha" operator="in" />
+              </>
+            ) : (
+              <feComposite in="lit" in2="SourceAlpha" operator="in" />
+            )}
+          </filter>
+        )}
+        {folds && (
+          <>
+            <filter id={`${uid}f`} x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur stdDeviation="1.8" />
+            </filter>
+            <clipPath id={`${uid}c`}>
+              {shapes.map((d, n) => (
+                <path key={n} d={d} />
+              ))}
+            </clipPath>
+          </>
+        )}
       </defs>
       <ellipse
         className="floor-shadow"
@@ -877,7 +936,62 @@ export function Garment({ item }: { item: GarmentItem }) {
         fill="#000"
         opacity=".07"
       />
-      {art}
+      <g filter={textured ? `url(#${uid}t)` : undefined}>{art}</g>
+      {folds && (
+        <g clipPath={`url(#${uid}c)`} pointerEvents="none" className="folds">
+          <path d={folds} fill="none" stroke="#000" strokeOpacity={luminance(fill) > 0.8 ? 0.09 : 0.15} strokeWidth="3" strokeLinecap="round" filter={`url(#${uid}f)`} />
+          <path
+            d={folds}
+            fill="none"
+            stroke="#fff"
+            strokeOpacity={luminance(fill) > 0.8 ? 0.3 : 0.18}
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            transform="translate(2.2 -1.4)"
+            filter={`url(#${uid}f)`}
+          />
+          {subtype === "jeans" && (
+            <g filter={`url(#${uid}f)`} opacity=".9">
+              <ellipse cx="78" cy="108" rx="11" ry="26" fill="#fff" opacity=".13" />
+              <ellipse cx="122" cy="108" rx="11" ry="26" fill="#fff" opacity=".13" />
+            </g>
+          )}
+        </g>
+      )}
     </svg>
   );
+}
+
+/** Soft fold and crease lines for a laid-flat piece, in the shared 200 x 200 drawing space. */
+function creases(category: string, subtype: string, sleeve: string): string {
+  if (category === "top" || category === "outerwear") {
+    const arms =
+      sleeve === "full" || category === "outerwear"
+        ? " M44 112 Q50 122 42 134 M156 112 Q150 122 158 134 M36 146 Q42 150 40 156 M164 146 Q158 150 160 156"
+        : sleeve === "half"
+          ? " M42 70 Q50 76 48 84 M158 70 Q150 76 152 84"
+          : "";
+    const long = subtype === "kurta" || subtype === "coat";
+    return (
+      "M64 86 Q78 98 84 120 M136 86 Q122 98 116 120 M70 156 Q84 152 98 158" +
+      (long ? " M76 176 Q100 182 124 176" : "") +
+      arms
+    );
+  }
+  if (category === "bottom") {
+    if (subtype === "shorts") return "M64 100 Q72 106 70 116 M136 100 Q128 106 130 116 M90 60 L80 66 M110 60 L120 66";
+    if (subtype === "skirt") return "M80 70 Q76 120 70 170 M120 70 Q124 120 130 170 M100 64 V176";
+    return (
+      "M70 116 Q78 120 74 128 M66 126 Q76 130 72 138 M130 116 Q122 120 126 128 M134 126 Q124 130 128 138" +
+      " M92 66 L80 72 M92 74 L82 80 M108 66 L120 72 M108 74 L118 80" +
+      " M58 172 Q70 176 82 170 M118 170 Q130 176 142 172"
+    );
+  }
+  if (category === "one_piece") {
+    return subtype === "jumpsuit"
+      ? "M72 120 Q78 124 76 132 M128 120 Q122 124 124 132 M82 60 Q100 70 118 60 M66 170 Q76 174 86 170 M114 170 Q124 174 134 170"
+      : "M86 110 Q80 146 70 178 M114 110 Q120 146 130 178 M100 108 Q102 150 98 184 M84 40 Q100 50 116 40";
+  }
+  if (category === "accessory" && subtype === "scarf") return "M70 52 Q100 64 130 52 M120 90 Q124 130 128 170";
+  return "";
 }

@@ -2304,3 +2304,104 @@ main {
   min-width: 4.5rem;
   font-size: 0.9rem;
 }
+
+/* ---------- Add / edit sheet: calmer layout (24 December 2026) ---------- */
+.describe {
+  display: grid;
+  gap: 12px;
+}
+.describe textarea {
+  font-size: 1rem;
+}
+.describe-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.item-form .fields {
+  gap: 16px;
+}
+.item-form legend {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+.item-form .choice-chip {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.88rem;
+}
+.item-form .colour-chips.compact .choice-chip {
+  width: 34px;
+  padding: 0;
+  flex: none;
+}
+.item-form .colour-chips.compact .choice-chip span {
+  width: 22px;
+  height: 22px;
+}
+/* Each choice sits on one line that scrolls sideways on phones, instead of wrapping into blocks. */
+@media (max-width: 699px) {
+  .row-field .choice-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -22px;
+    padding: 2px 22px;
+    mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 28px), transparent);
+  }
+  .row-field .choice-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .row-field .choice-chip {
+    flex: none;
+  }
+  .item-form .preview {
+    height: 168px;
+  }
+  .item-form .preview .garment-art {
+    width: 140px;
+    height: 140px;
+  }
+}
+.more-details {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.more-details summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  min-height: 32px;
+}
+.more-details summary::-webkit-details-marker {
+  display: none;
+}
+.more-details summary::after {
+  content: "+";
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.more-details[open] summary::after {
+  content: "\2212";
+}
+.more-details summary small {
+  flex: 1;
+  text-align: right;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.more-body {
+  display: grid;
+  gap: 16px;
+  padding-top: 12px;
+}

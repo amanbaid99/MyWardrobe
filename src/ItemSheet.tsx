@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { analysePhoto, resizePhoto } from "./capture";
+import { analysePhoto, analyseText, resizePhoto } from "./capture";
 import { Chips, ColourPicker } from "./Choices";
 import {
   blankFor,
@@ -36,7 +36,7 @@ import {
 import { Sheet, Stars, tint } from "./ui";
 import { chosenFamily, estimateFamily, familyByKey, familyGroups, families, groupLabels, withFamily } from "./wheel";
 
-type Step = "start" | "analysing" | "form";
+type Step = "start" | "describe" | "analysing" | "form";
 
 export function ItemSheet({
   initial,
@@ -61,7 +61,8 @@ export function ItemSheet({
   const isNew = !initial.item_id;
   const [step, setStep] = useState<Step>(isNew ? "start" : "form");
   const [draft, setDraft] = useState<Item>(initial);
-  const [fromPhoto, setFromPhoto] = useState(false);
+  const [fromPhoto, setFromPhoto] = useState<"" | "photo" | "words">("");
+  const [description, setDescription] = useState("");
   const originOf = (i: Item) =>
     i.is_clone ? "clone" : i.inspired_by ? "inspired" : "original";
   const [origin, setOrigin] = useState(originOf(initial));
@@ -82,16 +83,16 @@ export function ItemSheet({
   function close() {
     if (busy) return;
     if (step === "form" && dirty && !confirm("Discard this piece?")) return;
+    if (step === "describe" && description.trim() && !confirm("Discard this description?")) return;
     onClose();
   }
 
-  async function photoChosen(file: File | undefined) {
-    if (!file) return;
+  /** Photo or words go to the same reader; the result is a draft to check, never saved directly. */
+  async function readWith(source: "photo" | "words", run: () => Promise<Item>) {
     setError("");
     setStep("analysing");
     try {
-      const image = await resizePhoto(file);
-      const suggestion = await analysePhoto(image);
+      const suggestion = await run();
       setDraft({
         ...suggestion,
         display_name: suggestion.display_name || suggestedName(suggestion),
@@ -99,14 +100,18 @@ export function ItemSheet({
         want_priority: initial.want_priority,
       });
       setOrigin(originOf(suggestion));
-      setFromPhoto(true);
+      setFromPhoto(source);
       setStep("form");
     } catch (e) {
       setError((e as Error).message);
-      setStep("start");
+      setStep(source === "words" ? "describe" : "start");
     } finally {
       if (fileInput.current) fileInput.current.value = "";
     }
+  }
+  function photoChosen(file: File | undefined) {
+    if (!file) return;
+    void readWith("photo", async () => analysePhoto(await resizePhoto(file)));
   }
 
   async function submit(e: FormEvent) {
@@ -159,6 +164,15 @@ export function ItemSheet({
     }
   }
 
+  const moreSummary =
+    [
+      draft.formality !== "unknown" ? nice(draft.formality) : "",
+      ...(perfume ? [] : groupsOf(draft).map((g) => wearLabels[g])),
+      draft.notes ? "Notes" : "",
+    ]
+      .filter(Boolean)
+      .join(" · ") || "Occasion, wear it for, notes";
+
   const title = isNew
     ? wanted
       ? "Add to buy list"
@@ -175,19 +189,52 @@ export function ItemSheet({
             <span className="spinner" />
             <p>Reading colour, type and details…</p>
             <p className="muted small">
-              Your photo is only used for this and is not saved.
+              Nothing is saved until you check it.
             </p>
           </div>
+        ) : step === "describe" ? (
+          <form
+            className="describe"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (description.trim()) void readWith("words", () => analyseText(description));
+            }}
+          >
+            <label>
+              Describe it in a few words
+              <textarea
+                rows={3}
+                maxLength={600}
+                autoFocus
+                value={description}
+                placeholder="e.g. Maroon and navy check shirt from Abercrombie, full sleeve, slim fit"
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+            <p className="muted small">Colour, type, pattern and brand help most. You check everything before it is saved.</p>
+            {error && (
+              <p className="alert" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="describe-actions">
+              <button type="button" className="ghost" onClick={() => setStep("start")}>
+                Back
+              </button>
+              <button className="primary" disabled={!description.trim()}>
+                Fill in details
+              </button>
+            </div>
+          </form>
         ) : (
           <div className="start">
             <input
               ref={fileInput}
               type="file"
               accept="image/*"
-              capture="environment"
               hidden
               data-testid="photo-input"
-              onChange={(e) => void photoChosen(e.target.files?.[0])}
+              onChange={(e) => photoChosen(e.target.files?.[0])}
             />
             <button
               className="big-choice"
@@ -196,21 +243,22 @@ export function ItemSheet({
             >
               <Icon name="camera" />
               <span>
-                <b>Snap or upload a photo</b>
-                <small>
-                  {canAnalyse
-                    ? "AI fills in the details. Any background or lighting is fine. The photo is never stored."
-                    : "Sign in to use photo capture."}
-                </small>
+                <b>Upload a photo</b>
+                <small>{canAnalyse ? "Take one or pick from your gallery. AI fills in the details." : "Sign in to use photo capture."}</small>
+              </span>
+            </button>
+            <button className="big-choice" disabled={!canAnalyse} onClick={() => setStep("describe")}>
+              <Icon name="sparkle" />
+              <span>
+                <b>Describe it</b>
+                <small>{canAnalyse ? "Type a few words, AI does the rest." : "Sign in to use AI fill-in."}</small>
               </span>
             </button>
             <button className="big-choice" onClick={() => setStep("form")}>
               <Icon name="edit" />
               <span>
-                <b>Fill it in myself</b>
-                <small>
-                  Pick the type, colour and occasion with a few taps.
-                </small>
+                <b>Add manually</b>
+                <small>Pick type and colour with a few taps.</small>
               </span>
             </button>
             {error && (
@@ -220,8 +268,7 @@ export function ItemSheet({
             )}
             {canAnalyse && (
               <p className="muted small">
-                Photos are sent to a third-party AI model only to read details,
-                then discarded.
+                Photos and descriptions go to an AI model only to read details. Photos are never stored.
               </p>
             )}
           </div>
@@ -308,7 +355,7 @@ export function ItemSheet({
           )}
           {fromPhoto && (
             <span className="preview-note">
-              Suggested from your photo. Check and adjust.
+              Suggested from your {fromPhoto === "photo" ? "photo" : "description"}. Check and adjust.
             </span>
           )}
         </div>
@@ -354,7 +401,7 @@ export function ItemSheet({
                   />
                 </label>
               </div>
-              <fieldset>
+              <fieldset className="row-field">
                 <legend>Priority</legend>
                 <Chips
                   label="Priority"
@@ -369,7 +416,7 @@ export function ItemSheet({
               </fieldset>
             </>
           )}
-          <fieldset>
+          <fieldset className="row-field">
             <legend>What is it?</legend>
             <Chips
               label="Category"
@@ -391,7 +438,7 @@ export function ItemSheet({
               }}
             />
           </fieldset>
-          <fieldset>
+          <fieldset className="row-field">
             <legend>Type</legend>
             <Chips
               label="Type"
@@ -559,7 +606,7 @@ export function ItemSheet({
               </fieldset>
             </>
           )}
-          <fieldset>
+          <fieldset className="row-field">
             <legend>{perfume ? "Bottle colour" : "Colour"}</legend>
             <ColourPicker
               value={draft.primary_colour}
@@ -569,7 +616,7 @@ export function ItemSheet({
             />
           </fieldset>
           {!perfume && draft.category !== "accessory" && (
-            <fieldset>
+            <fieldset className="row-field">
               <legend>Pattern</legend>
               <Chips
                 label="Pattern"
@@ -579,50 +626,58 @@ export function ItemSheet({
               />
             </fieldset>
           )}
-          <fieldset>
-            <legend>Occasion</legend>
-            <Chips
-              label="Occasion"
-              value={draft.formality}
-              options={[...occasions, "unknown"]}
-              onChange={(v) => set({ formality: v })}
-            />
-          </fieldset>
-          {!perfume && (
+          <details className="more-details">
+            <summary>
+              <span>More details</span>
+              <small className="muted">{moreSummary}</small>
+            </summary>
+            <div className="more-body">
             <fieldset>
-              <legend>Wear it for</legend>
-              <div className="choice-chips">
-                {wearGroups.map((g) => {
-                  const on = groupsOf(draft).includes(g);
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      aria-pressed={on}
-                      className={on ? "choice-chip chosen" : "choice-chip"}
-                      onClick={() => set({ usage_group: toggleGroup(draft.usage_group, g) })}
-                    >
-                      {wearLabels[g]}
-                    </button>
-                  );
-                })}
-              </div>
+              <legend>Occasion</legend>
+              <Chips
+                label="Occasion"
+                value={draft.formality}
+                options={[...occasions, "unknown"]}
+                onChange={(v) => set({ formality: v })}
+              />
             </fieldset>
-          )}
-          <label>
-            Notes
-            <textarea
-              rows={2}
-              maxLength={1000}
-              value={draft.notes}
-              placeholder={
-                perfume
-                  ? "Where you bought it, size, anything else"
-                  : "Fit, brand, how you like to wear it"
-              }
-              onChange={(e) => set({ notes: e.target.value })}
-            />
-          </label>
+            {!perfume && (
+              <fieldset>
+                <legend>Wear it for</legend>
+                <div className="choice-chips">
+                  {wearGroups.map((g) => {
+                    const on = groupsOf(draft).includes(g);
+                    return (
+                      <button
+                        key={g}
+                        type="button"
+                        aria-pressed={on}
+                        className={on ? "choice-chip chosen" : "choice-chip"}
+                        onClick={() => set({ usage_group: toggleGroup(draft.usage_group, g) })}
+                      >
+                        {wearLabels[g]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+            <label>
+              Notes
+              <textarea
+                rows={2}
+                maxLength={1000}
+                value={draft.notes}
+                placeholder={
+                  perfume
+                    ? "Where you bought it, size, anything else"
+                    : "Fit, brand, how you like to wear it"
+                }
+                onChange={(e) => set({ notes: e.target.value })}
+              />
+            </label>
+            </div>
+          </details>
           {error && (
             <p className="alert" role="alert">
               {error}

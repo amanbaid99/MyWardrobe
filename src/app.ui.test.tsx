@@ -54,8 +54,8 @@ test("sample closet groups pieces and filters favourites", async () => {
 test("adding a piece by hand suggests a name and shows it in the closet", async () => {
   await openSample();
   fireEvent.click(screen.getByRole("button", { name: "Add a piece" }));
-  expect(screen.getByRole("button", { name: /Snap or upload a photo/ }).hasAttribute("disabled")).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  expect(screen.getByRole("button", { name: /Upload a photo/ }).hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: /Add manually/ }));
   const form = screen.getByRole("dialog", { name: "Add a piece" });
   fireEvent.click(within(within(form).getAllByRole("group", { name: "Type" }).at(-1)!).getByRole("button", { name: "Polo" }));
   fireEvent.click(within(form).getByRole("button", { name: "Olive" }));
@@ -71,7 +71,7 @@ test("perfume journal records lineage, rating and how it feels", async () => {
   await screen.findByRole("heading", { name: "Perfumes" });
   expect(screen.getByText("Clone of Creed Aventus")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Add perfume" }));
-  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Add manually/ }));
   const form = screen.getByRole("dialog", { name: "Add a perfume" });
   fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Khamrah" } });
   fireEvent.change(within(form).getByLabelText("Brand or house"), { target: { value: "Lattafa" } });
@@ -96,7 +96,7 @@ test("buy list adds wishes with price and moves bought items into the closet", a
   expect(screen.queryByRole("button", { name: "Open White linen shirt" })).toBeTruthy();
   expect(screen.getByRole("link", { name: /Shop/ }).getAttribute("rel")).toContain("noopener");
   fireEvent.click(screen.getByRole("button", { name: "Add to buy list" }));
-  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Add manually/ }));
   const form = screen.getByRole("dialog", { name: "Add to buy list" });
   fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Navy overshirt" } });
   fireEvent.change(within(form).getByLabelText("Price (₹)"), { target: { value: "3299" } });
@@ -178,6 +178,44 @@ test("photo capture fills the form from AI and never stores the photo", async ()
   vi.unstubAllGlobals();
 });
 
+test("describing a piece fills the form from AI with colours for the drawing", async () => {
+  api.session.mockResolvedValue(liveSession);
+  api.rpc.mockImplementation(async (name: string, args: { payload?: Record<string, unknown> }) =>
+    name === "wardrobe_bootstrap"
+      ? { data: { access: true, items: [] }, error: null }
+      : name === "wardrobe_list_outfits"
+        ? { data: [], error: null }
+        : { data: { ...args.payload, item_id: "new-2", created_at: "2026-12-24T00:00:00Z" }, error: null },
+  );
+  const fetchMock = vi.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      item: {
+        category: "top", subcategory: "shirt", primary_colour: "pink", pattern: "striped", pattern_detail: "pinstripe",
+        other_colours: ["white", "nonsense"], sleeve_length: "full", material: "cotton", formality: "formal",
+        display_name: "Pink striped formal shirt",
+      },
+    }),
+  }));
+  vi.stubGlobal("fetch", fetchMock);
+  render(<App />);
+  await screen.findByRole("heading", { name: "Closet" });
+  fireEvent.click(screen.getByRole("button", { name: "Add a piece" }));
+  fireEvent.click(screen.getByRole("button", { name: /Describe it/ }));
+  fireEvent.change(screen.getByLabelText(/Describe it in a few words/), { target: { value: "pink pinstripe formal shirt" } });
+  fireEvent.click(screen.getByRole("button", { name: "Fill in details" }));
+  expect(await screen.findByText(/Suggested from your description/)).toBeTruthy();
+  const sent = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+  expect(sent).toMatchObject({ text: "pink pinstripe formal shirt", consent: true });
+  expect(sent.image).toBeUndefined();
+  expect((screen.getByLabelText("Notes") as HTMLTextAreaElement).value).toBe("Also white. Pinstripe.");
+  fireEvent.click(screen.getByRole("button", { name: "Save to wardrobe" }));
+  await waitFor(() => expect(api.rpc).toHaveBeenCalledWith("wardrobe_save_item", expect.anything()));
+  const saveCall = api.rpc.mock.calls.find((c) => c[0] === "wardrobe_save_item")!;
+  expect(saveCall[1].payload).toMatchObject({ sleeve_length: "full", material: "cotton", pattern: "striped" });
+  vi.unstubAllGlobals();
+});
+
 test("returning user sees a loading splash, not the signed-out page", async () => {
   localStorage.setItem("wardrobe-auth-v1", "{}");
   let resolve!: (v: unknown) => void;
@@ -193,7 +231,7 @@ test("returning user sees a loading splash, not the signed-out page", async () =
 test("pieces can be tagged for work and the closet and outfits filter by it", async () => {
   await openSample();
   fireEvent.click(screen.getByRole("button", { name: "Add a piece" }));
-  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Add manually/ }));
   const form = screen.getByRole("dialog", { name: "Add a piece" });
   fireEvent.click(within(within(form).getAllByRole("group", { name: "Type" }).at(-1)!).getByRole("button", { name: "Shirt" }));
   fireEvent.click(within(form).getByRole("button", { name: "Charcoal" }));
@@ -216,7 +254,7 @@ test("pieces can be tagged for work and the closet and outfits filter by it", as
 test("colour shows common swatches, more on request, and any picked shade", async () => {
   await openSample();
   fireEvent.click(screen.getByRole("button", { name: "Add a piece" }));
-  fireEvent.click(screen.getByRole("button", { name: /Fill it in myself/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Add manually/ }));
   const form = screen.getByRole("dialog", { name: "Add a piece" });
   const common = within(form).getByRole("group", { name: "Common colours" });
   expect(within(common).getByRole("button", { name: "Navy" })).toBeTruthy();
