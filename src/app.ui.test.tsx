@@ -70,7 +70,7 @@ test("perfume journal records lineage, rating and how it feels", async () => {
   fireEvent.click(screen.getAllByRole("button", { name: /Perfumes/ })[0]);
   await screen.findByRole("heading", { name: "Perfumes" });
   expect(screen.getByText("Clone of Creed Aventus")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Add perfume" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add a perfume" }));
   fireEvent.click(screen.getByRole("button", { name: /Add manually/ }));
   const form = screen.getByRole("dialog", { name: "Add a perfume" });
   fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "Khamrah" } });

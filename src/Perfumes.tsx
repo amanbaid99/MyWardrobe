@@ -89,9 +89,6 @@ export function Perfumes({
             {all.length} {all.length === 1 ? "bottle" : "bottles"}
           </p>
         </div>
-        <button className="primary" onClick={onAdd}>
-          <Icon name="plus" /> Add perfume
-        </button>
       </header>
       {!notesEnabled && (
         <p className="notice">

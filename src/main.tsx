@@ -384,6 +384,9 @@ export function App() {
   const hasColumn = (key: keyof Item) =>
     upgraded && (demo || items.length === 0 || items.some((i) => key in i));
   const buyList = hasColumn("want_priority");
+  /** The one add action, named for the open tab. The buy list needs its database columns. */
+  const addLabel = page === "perfumes" ? "Add a perfume" : page === "buylist" ? "Add to buy list" : "Add a piece";
+  const canAdd = access && (page !== "buylist" || buyList);
   const shelf = hasColumn("fill_level");
   const email = session?.user.email || "";
   const initial = demo ? "S" : (email[0] || "Y").toUpperCase();
@@ -419,7 +422,8 @@ export function App() {
           <button
             className="primary add-side"
             onClick={() => add()}
-            disabled={!access}
+            disabled={!canAdd}
+            title={addLabel}
           >
             <Icon name="plus" /> Add
           </button>
@@ -566,9 +570,9 @@ export function App() {
           </div>
           <button
             className="fab"
-            aria-label="Add a piece"
+            aria-label={addLabel}
             onClick={() => add()}
-            disabled={!access}
+            disabled={!canAdd}
           >
             <Icon name="plus" />
           </button>

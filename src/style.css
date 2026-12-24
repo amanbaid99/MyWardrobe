@@ -9,7 +9,7 @@
   --tile: #f1ede6;
   --ink: #26221e;
   --ink-2: #5f5850;
-  --ink-3: #8c847a;
+  --ink-3: #736b61;
   --line: #e6e0d6;
   --line-strong: #d2cabd;
   --accent: #7a5a3a;
@@ -2439,5 +2439,52 @@ main {
   }
   .preview-col .preview {
     position: relative;
+  }
+}
+
+/* ---------- Touch targets (Apple review, 24 December 2026) ----------
+   Visible sizes stay the same; an invisible layer extends each hit region to
+   at least 44 x 44 px, and rows that scroll sideways get room for it. */
+/* .fav is already absolutely positioned, which anchors its layer. */
+.link,
+.chip,
+.choice-chip,
+.avatar-button,
+.icon-button {
+  position: relative;
+}
+.link::after,
+.fav::after,
+.chip::after,
+.choice-chip::after,
+.avatar-button::after,
+.icon-button::after {
+  content: "";
+  position: absolute;
+  /* Measured from the padding box, so bordered chips need one more pixel. */
+  inset: -6px;
+}
+.link::after {
+  inset: -12px -6px;
+}
+.page > .chip-row {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  margin-top: -10px;
+  margin-bottom: -2px;
+}
+@media (max-width: 699px) {
+  .row-field .choice-chips {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    margin-top: -4px;
+    margin-bottom: -4px;
+  }
+}
+/* One add action per screen on phones: the + button beside the tab bar,
+   which adds to whichever tab is open. Section shortcuts stay on desktop. */
+@media (max-width: 899px) {
+  .group-head .link {
+    display: none;
   }
 }

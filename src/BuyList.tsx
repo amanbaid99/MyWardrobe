@@ -62,9 +62,6 @@ export function BuyList({
               ` · ${formatPrice(total)}${unpriced ? ` + ${unpriced} unpriced` : ""}${filter !== "all" ? " in this view" : ""}`}
           </p>
         </div>
-        <button className="primary" onClick={() => onAdd()} disabled={!enabled}>
-          <Icon name="plus" /> Add to buy list
-        </button>
       </header>
       {!enabled ? (
         <p className="notice">
