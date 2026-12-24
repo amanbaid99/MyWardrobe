@@ -358,7 +358,8 @@ test("perfume shelf shows wear time and bottle on a short card", async () => {
   const cdnim = screen.getByRole("button", { name: "Open Club de Nuit Intense Man" });
   expect(cdnim.textContent).toContain("105 ml");
   expect(cdnim.textContent).toContain("Running low");
-  expect(cdnim.textContent).toContain("Daily night");
+  expect(cdnim.textContent).toContain("Night");
+  expect(cdnim.textContent).not.toContain("Daily");
   // Scent tags and how it feels stay in the sheet to keep the card short.
   expect(cdnim.textContent).not.toContain("Smoky");
 });
@@ -367,7 +368,7 @@ test("running low adds a refill, and buying it tops up the same bottle", async (
   await openPerfumes();
   fireEvent.click(screen.getAllByRole("button", { name: "Open Bleu de Chanel" })[0]);
   const form = screen.getByRole("dialog", { name: "Bleu de Chanel" });
-  fireEvent.click(within(within(form).getByRole("group", { name: "When do you wear it?" })).getByRole("button", { name: "Special night" }));
+  fireEvent.click(within(within(form).getByRole("group", { name: "When do you wear it?" })).getByRole("button", { name: "Night" }));
   fireEvent.click(within(within(form).getByRole("group", { name: "How much is left" })).getByRole("button", { name: "Running low" }));
   expect((within(form).getByLabelText("Add a refill to my buy list") as HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
@@ -402,12 +403,13 @@ test("the perfume list groups by when, with no filter bar or role view", async (
   expect(within(views).getByRole("button", { name: "List" }).getAttribute("aria-pressed")).toBe("true");
   expect(within(views).queryByRole("button", { name: "By when" })).toBeNull();
   expect(screen.queryByRole("group", { name: "Filter perfumes" })).toBeNull();
-  const daily = screen.getByRole("region", { name: "Daily" });
-  const evening = within(daily).getByRole("region", { name: "Daily night" });
-  expect(within(evening).getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
-  expect(within(evening).getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
-  expect(within(within(daily).getByRole("region", { name: "Daily day" })).queryByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeNull();
-  expect(within(daily).getByRole("heading", { name: /^Night/ })).toBeTruthy();
+  const night = screen.getByRole("region", { name: "Night" });
+  expect(within(night).getByRole("button", { name: "Open Club de Nuit Intense Man" })).toBeTruthy();
+  const versatile = screen.getByRole("region", { name: "Versatile" });
+  expect(within(versatile).getByRole("button", { name: "Open Bleu de Chanel" })).toBeTruthy();
+  expect(within(night).queryByRole("button", { name: "Open Bleu de Chanel" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Daily" })).toBeNull();
+  expect(screen.queryByText(/Daily|Special/)).toBeNull();
   expect(within(views).queryByRole("button", { name: "By role" })).toBeNull();
 });
 

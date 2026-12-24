@@ -3,7 +3,7 @@ import { isActive, isArchived, type Item } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
 import { groupByWhen } from "./pairing";
-import { timesOf, wearSections, wearTimeLabels } from "./scent";
+import { whenLabels, whenOf } from "./scent";
 import { FavouriteButton, Segmented, Stars, tint } from "./ui";
 import { FragranceWheel } from "./Wheel";
 
@@ -62,15 +62,7 @@ export function Perfumes({
       ? [
           ...(shelfEnabled
             ? [
-                ...wearSections.map((sec) => {
-                  const subs = sec.times
-                    .map(({ time, label }) => ({ key: time, title: label, label: wearTimeLabels[time], items: inTime(time) }))
-                    .filter((sub) => sub.items.length > 0);
-                  // A section with one time (Gym) lists its bottles directly.
-                  return sec.times.length === 1
-                    ? { key: sec.key, title: sec.title, items: subs[0]?.items || [] }
-                    : { key: sec.key, title: sec.title, items: [...new Set(subs.flatMap((sub) => sub.items))], subs };
-                }),
+                ...(["day", "night", "versatile"] as const).map((w) => ({ key: w, title: whenLabels[w], items: inTime(w) })),
                 { key: "unset", title: "No wear time set", items: inTime("unset") },
               ].filter((g) => g.items.length > 0)
             : shown.length
@@ -182,13 +174,9 @@ function PerfumeCard({
             {shelfEnabled && low && <span className="low">{p.fill_level === "empty" ? "Empty" : "Running low"}</span>}
             {isArchived(p) && <span>Finished</span>}
           </span>
-          {shelfEnabled && timesOf(p).length > 0 && (
+          {shelfEnabled && whenOf(p) && (
             <span className="scent-tags">
-              {timesOf(p).map((t) => (
-                <span key={t} className="when">
-                  {wearTimeLabels[t]}
-                </span>
-              ))}
+              <span className="when">{whenLabels[whenOf(p) as keyof typeof whenLabels]}</span>
             </span>
           )}
         </span>

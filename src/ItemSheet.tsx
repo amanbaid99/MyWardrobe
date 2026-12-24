@@ -24,15 +24,13 @@ import { Icon } from "./Icon";
 import {
   fillLabels,
   fillLevels,
-  normalWearTime,
   refillListed,
   scentTags,
   tagsOf,
-  timesOf,
   toggleIn,
-  wearSections,
-  wearTimeLabels,
-  wearTimes,
+  wearTimeFor,
+  whenOf,
+  whenOptions,
 } from "./scent";
 import { Sheet, Stars, tint } from "./ui";
 import { chosenFamily, estimateFamily, familyByKey, familyGroups, families, groupLabels, withFamily } from "./wheel";
@@ -560,28 +558,22 @@ export function ItemSheet({
                         <>
                           <fieldset>
                             <legend>When do you wear it?</legend>
-                            {wearSections.map((sec) => (
-                              <div key={sec.key} className="wear-row" role="group" aria-label={sec.title}>
-                                {sec.times.length > 1 && <span className="wear-row-label">{sec.title}</span>}
-                                <div className="choice-chips">
-                                  {sec.times.map(({ time: t, label }) => {
-                                    const on = timesOf(draft).includes(t);
-                                    return (
-                                      <button
-                                        key={t}
-                                        type="button"
-                                        aria-pressed={on}
-                                        aria-label={wearTimeLabels[t]}
-                                        className={on ? "choice-chip chosen" : "choice-chip"}
-                                        onClick={() => set({ wear_time: toggleIn(normalWearTime(draft.wear_time), t, wearTimes) })}
-                                      >
-                                        {label}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            ))}
+                            <div className="choice-chips">
+                              {whenOptions.map(({ value, label }) => {
+                                const on = whenOf(draft) === value;
+                                return (
+                                  <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={on}
+                                    className={on ? "choice-chip chosen" : "choice-chip"}
+                                    onClick={() => set({ wear_time: wearTimeFor(on ? "" : value) })}
+                                  >
+                                    {label}
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </fieldset>
                           <fieldset>
                             <legend>What does it smell like?</legend>

@@ -475,3 +475,11 @@ Owner ran an Apple HIG review of the whole app (rating: Needs work) and asked to
 Not done (Medium/Low from the review, for later): phone logo bar plus large title, sheet grabber and swipe to close, in-app delete dialog instead of `confirm()`, reduced-transparency / increased-contrast fallbacks for the blurred bars, merging the two Outfits filter rows, "tracker account" wording on sign-in.
 Verified: build; unit/DB 48/48; UI 23/23; Playwright hit-test at 390px (all on-screen controls have a 44px region; chips scrolled out of view and hearts under the floating tab bar excluded); screenshots at 390px and 1280px, no console errors. Sample mode only.
 Release: commit `b388d79` pushed to `wardrobe-foundation`; Vercel status success; live CSS contains the new `--ink-3`.
+
+## Perfume wear time: Day, Night, Versatile (24 December 2026)
+
+Owner asked to drop Daily day / Daily night / Special / Gym and show just Day, Night and Versatile.
+- `src/scent.ts`: `wearTimes` is now `day`, `evening`; Versatile is stored as `day,evening` (no migration). Older values read as: special_day and gym as day; special_night and festive as night (`legacyWearTime`). `whenOf` gives day / night / versatile / "", `wearTimeFor` maps a choice back to the column. Outfit scent purposes (Work, Going out, Gym, Festive) stay as occasions; Festive still boosts rich scents and attars, Gym still avoids heavy ones; Versatile bottles match any time ("Versatile, works any time").
+- Perfumes list: sections Day, Night, Versatile, No wear time set, Finished; each bottle in exactly one. Card shows one chip. Sheet: "When do you wear it?" is three chips; tapping the chosen one clears it.
+- Production data read-only check: 9 bottles; Illusion (special_day) now shows as Day, Palermo and Swiss Arabian attar (special_night) as Night. No rows changed; they are rewritten only if the owner re-picks.
+Verified: build; unit/DB 47/47; UI 23/23; 390px screenshots of the list and sheet, no console errors. Sample mode only.

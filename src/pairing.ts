@@ -1,5 +1,5 @@
 import { isActive, type Item, type LayerRef, type PairVerdict } from "./domain.ts";
-import { legacyWearTime, timesOf, wearTimes, type WearTime } from "./scent.ts";
+import { legacyWearTime, wearTimes, whenOf as bottleWhen, type WearTime } from "./scent.ts";
 
 /*
  * Perfume pairings. A pairing is stored as a `layer_with` entry on the base
@@ -97,11 +97,11 @@ export function pairingsFor(perfume: Item, pairings: Pairing[]) {
     });
 }
 
-/** Shelf grouped by when each perfume is worn; a perfume can sit in several groups. */
+/** Shelf grouped by when each perfume is worn: Day, Night, Versatile, then not set. Each bottle sits in one group. */
 export function groupByWhen(perfumes: Item[]) {
-  const groups = wearTimes.map((t) => ({ key: t as string, items: perfumes.filter((p) => timesOf(p).includes(t)) }));
-  groups.push({ key: "unset", items: perfumes.filter((p) => timesOf(p).length === 0) });
-  return groups.filter((g) => g.items.length > 0);
+  return (["day", "night", "versatile", ""] as const)
+    .map((w) => ({ key: w || "unset", items: perfumes.filter((p) => bottleWhen(p) === w) }))
+    .filter((g) => g.items.length > 0);
 }
 
 const without = (item: Item, otherId: string): LayerRef[] =>
