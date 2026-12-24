@@ -483,3 +483,8 @@ Owner asked to drop Daily day / Daily night / Special / Gym and show just Day, N
 - Perfumes list: sections Day, Night, Versatile, No wear time set, Finished; each bottle in exactly one. Card shows one chip. Sheet: "When do you wear it?" is three chips; tapping the chosen one clears it.
 - Production data read-only check: 9 bottles; Illusion (special_day) now shows as Day, Palermo and Swiss Arabian attar (special_night) as Night. No rows changed; they are rewritten only if the owner re-picks.
 Verified: build; unit/DB 47/47; UI 23/23; 390px screenshots of the list and sheet, no console errors. Sample mode only.
+
+## Perfume cards: no wear-time tag (24 December 2026)
+
+Owner asked to drop the Day / Night / Versatile chip on perfume cards because the list is already sectioned by wear time. `PerfumeCard` no longer renders it; the `.perfume-text .scent-tags` and `.scent-tags .when` styles were removed. Wear time is still set in the sheet ("When do you wear it?") and still decides the section. Finished bottles sit in the Finished section and no longer show their wear time on the card.
+Verified: build; unit/DB 47/47; UI 23/23 (card sits in the Night region and repeats no "Night"); 390px screenshot of the list in sample mode.

@@ -3,7 +3,7 @@ import { isActive, isArchived, type Item } from "./domain";
 import { Garment } from "./Garment";
 import { Icon } from "./Icon";
 import { groupByWhen } from "./pairing";
-import { whenLabels, whenOf } from "./scent";
+import { whenLabels } from "./scent";
 import { FavouriteButton, Segmented, Stars, tint } from "./ui";
 import { FragranceWheel } from "./Wheel";
 
@@ -142,7 +142,7 @@ export function Perfumes({
   );
 }
 
-/** A compact card: what it is, what it's based on, rating, size and when to wear it. Details live in the sheet. */
+/** A compact card: what it is, what it's based on, rating and size. When to wear it is the section it sits in. Details live in the sheet. */
 function PerfumeCard({
   perfume: p,
   notesEnabled,
@@ -174,11 +174,6 @@ function PerfumeCard({
             {shelfEnabled && low && <span className="low">{p.fill_level === "empty" ? "Empty" : "Running low"}</span>}
             {isArchived(p) && <span>Finished</span>}
           </span>
-          {shelfEnabled && whenOf(p) && (
-            <span className="scent-tags">
-              <span className="when">{whenLabels[whenOf(p) as keyof typeof whenLabels]}</span>
-            </span>
-          )}
         </span>
       </button>
       <FavouriteButton item={p} onToggle={onFavourite} />

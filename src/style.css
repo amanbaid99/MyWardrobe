@@ -964,9 +964,6 @@ main {
   color: var(--danger);
   font-weight: 600;
 }
-.perfume-text .scent-tags {
-  margin-top: 2px;
-}
 .impression {
   color: var(--ink-2);
   font-size: 0.9rem;
@@ -2140,10 +2137,6 @@ main {
   color: var(--ink-2);
   font-size: 0.78rem;
   font-weight: 600;
-}
-.scent-tags .when {
-  background: var(--ink);
-  color: var(--surface);
 }
 .tags span.low {
   color: var(--danger);

@@ -353,12 +353,14 @@ async function openPerfumes() {
   await screen.findByRole("heading", { name: "Perfumes" });
 }
 
-test("perfume shelf shows wear time and bottle on a short card", async () => {
+test("perfume shelf shows bottle on a short card, with wear time as its section only", async () => {
   await openPerfumes();
-  const cdnim = screen.getByRole("button", { name: "Open Club de Nuit Intense Man" });
+  const night = screen.getByRole("region", { name: "Night" });
+  const cdnim = within(night).getByRole("button", { name: "Open Club de Nuit Intense Man" });
   expect(cdnim.textContent).toContain("105 ml");
   expect(cdnim.textContent).toContain("Running low");
-  expect(cdnim.textContent).toContain("Night");
+  // The section heading already says when; the card repeats no wear-time tag.
+  expect(cdnim.textContent).not.toContain("Night");
   expect(cdnim.textContent).not.toContain("Daily");
   // Scent tags and how it feels stay in the sheet to keep the card short.
   expect(cdnim.textContent).not.toContain("Smoky");
