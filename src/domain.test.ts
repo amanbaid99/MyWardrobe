@@ -197,6 +197,15 @@ test("travel preset wears sneakers and keeps locked pieces", () => {
   }
 });
 
+test("everyday preset dresses casually: a full look with everyday shoes, never formal ones", () => {
+  for (let s = 1; s < 30; s++) {
+    const p = presetOutfit(demoWardrobe, preset("everyday"), {}, seeded(s));
+    assert.ok(p.top && p.bottom && p.shoes);
+    assert.ok(["sneakers", "loafers"].includes(byId.get(p.shoes!)!.subcategory));
+    assert.notEqual(byId.get(p.top!)!.formality, "formal");
+  }
+});
+
 test("presets fall back to what you own instead of leaving a slot empty", () => {
   const casualOnly = demoWardrobe.filter((i) => ["sample-1", "sample-4", "sample-9"].includes(i.item_id));
   const p = presetOutfit(casualOnly, preset("festive"), {}, seeded(3));

@@ -24,13 +24,6 @@ import { Icon } from "./Icon";
 import { purposeForOutfit, rankPerfumes, type ScentPurpose } from "./scent";
 import { ChipRow, FlatLay, tint } from "./ui";
 
-const occasionOptions = [
-  { value: "any", label: "Any" },
-  { value: "casual", label: "Casual" },
-  { value: "smart", label: "Smart" },
-  { value: "formal", label: "Formal" },
-];
-
 export function Outfits({
   items,
   outfits,
@@ -47,7 +40,9 @@ export function Outfits({
   onAdd: () => void;
 }) {
   const active = useMemo(() => items.filter(isActive), [items]);
-  const [occasion, setOccasion] = useState("any");
+  // One question on this page: what are you dressing for? Each choice sets how
+  // dressy the look is and which pieces it prefers, so there is no separate
+  // occasion or wear-for filter here.
   const [purpose, setPurpose] = useState("any");
   const purposes = wearGroups.filter((g) => active.some((i) => groupsOf(i).includes(g)));
   const pool = useMemo(() => forGroup(active, purpose), [active, purpose]);
@@ -79,7 +74,7 @@ export function Outfits({
   function shuffle(withPreset: OutfitPreset | undefined = preset, from: Item[] = pool) {
     const keep: Picks = {};
     for (const s of Object.keys(locked) as Slot[]) if (locked[s] && picks[s]) keep[s] = picks[s];
-    const next = withPreset ? presetOutfit(from, withPreset, keep) : shuffleOutfit(from, occasion, keep);
+    const next = withPreset ? presetOutfit(from, withPreset, keep) : shuffleOutfit(from, "any", keep);
     // The scent comes from the perfume ranking for this outfit's purpose,
     // picking among the top three so shuffling still gives variety.
     if (!keep.fragrance) {
@@ -93,11 +88,14 @@ export function Outfits({
     const moment = withPreset ? (withPreset.scent as ScentPurpose) : purposeForOutfit(purpose);
     return rankPerfumes(from, { now: new Date(), purpose: moment });
   }
-  /** Applies a preset: sets the purpose and occasion chips, then builds a look right away. */
+  /** Applies a preset and builds a look right away. "Anything" (or tapping the chosen one again) clears it. */
   function choosePreset(id: string) {
     const next = id === presetId ? undefined : outfitPresets.find((p) => p.id === id);
     setPresetId(next?.id || "");
-    if (!next) return;
+    if (!next) {
+      setPurpose("any");
+      return;
+    }
     // Use the preset's purpose only if pieces are tagged for it; otherwise dress from everything.
     const tagged = forGroup(active, next.purpose);
     const complete =
@@ -106,7 +104,6 @@ export function Outfits({
         (tagged.some((i) => i.category === "top") && tagged.some((i) => i.category === "bottom")));
     const nextPurpose = next.purpose !== "any" && purposes.includes(next.purpose) && complete ? next.purpose : "any";
     setPurpose(nextPurpose);
-    setOccasion(next.occasion);
     shuffle(next, forGroup(active, nextPurpose));
   }
   function choose(slot: Slot, id: string | null) {
@@ -224,41 +221,23 @@ export function Outfits({
       ) : (
         <div className="outfits-layout">
           <section className="builder" aria-label="Outfit builder">
-            <ChipRow
-              label="Dress for"
-              options={outfitPresets.map((p) => ({ value: p.id, label: p.label }))}
-              value={presetId}
-              onChange={choosePreset}
-            />
+            <div className="dress-for">
+              <ChipRow
+                label="Dress for"
+                options={[{ value: "", label: "Anything" }, ...outfitPresets.map((p) => ({ value: p.id, label: p.label }))]}
+                value={presetId}
+                onChange={choosePreset}
+              />
+            </div>
             {preset && (
               <p className="preset-hint" role="status">
-                {preset.hint} Tap {preset.label} again to clear.
+                {preset.hint}
               </p>
             )}
-            {purposes.length > 0 && (
-              <ChipRow
-                label="Outfit for"
-                options={[
-                  { value: "any", label: "Anything" },
-                  ...purposes.map((g) => ({ value: g, label: wearLabels[g] })),
-                ]}
-                value={purpose}
-                onChange={(v) => {
-                  setPurpose(v);
-                  setPresetId("");
-                }}
-              />
-            )}
-            <div className="builder-top">
-              <ChipRow
-                label="Occasion"
-                options={occasionOptions}
-                value={occasion}
-                onChange={(v) => {
-                  setOccasion(v);
-                  setPresetId("");
-                }}
-              />
+            <div className="builder-actions">
+              <button className={chosen.length ? "secondary" : "primary"} onClick={() => shuffle()}>
+                <Icon name="shuffle" /> {chosen.length ? "Shuffle" : "Suggest an outfit"}
+              </button>
               {has("one_piece") && (
                 <button
                   className="chip"
@@ -268,9 +247,24 @@ export function Outfits({
                   {onePiece ? "Use top + bottom" : "Use a one-piece"}
                 </button>
               )}
+              {chosen.length > 0 && (
+                <button
+                  className="ghost"
+                  onClick={() => {
+                    setPicks({});
+                    setLocked({});
+                    setMessage("");
+                  }}
+                >
+                  Clear
+                </button>
+              )}
             </div>
             <div className="canvas">
-              <div className={`body-stack${onePiece ? " one-piece" : ""}`} aria-label="Outfit preview">
+              <div
+                className={`body-stack${onePiece ? " one-piece" : ""}${chosen.length ? "" : " empty"}`}
+                aria-label="Outfit preview"
+              >
                 {bodySlots.map((slot) => renderSlot(slot, "body"))}
               </div>
               {railSlots.length > 0 && (
@@ -311,23 +305,6 @@ export function Outfits({
                 <Icon name="info" /> {warnings.join(" · ")}. Fine if that's the look you want.
               </p>
             )}
-            <div className="builder-actions">
-              <button className="secondary" onClick={() => shuffle()}>
-                <Icon name="shuffle" /> {chosen.length ? "Shuffle" : "Suggest an outfit"}
-              </button>
-              {chosen.length > 0 && (
-                <button
-                  className="ghost"
-                  onClick={() => {
-                    setPicks({});
-                    setLocked({});
-                    setMessage("");
-                  }}
-                >
-                  Clear
-                </button>
-              )}
-            </div>
             {chosen.length > 0 && (
               <div className="save-row">
                 <input

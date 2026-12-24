@@ -669,6 +669,17 @@ export type OutfitPreset = {
 
 export const outfitPresets: OutfitPreset[] = [
   {
+    id: "everyday",
+    label: "Everyday",
+    purpose: "daily",
+    occasion: "casual",
+    formality: ["casual", "smart"],
+    scent: "now",
+    prefer: { top: ["t-shirt", "polo", "shirt"], bottom: ["jeans", "trousers", "shorts"], shoes: ["sneakers", "loafers"], outerwear: ["jacket", "hoodie"], accessory: ["watch"] },
+    layer: 0.2,
+    hint: "Easy, comfortable pieces for a normal day.",
+  },
+  {
     id: "office",
     label: "Office",
     purpose: "work",
@@ -692,14 +703,14 @@ export const outfitPresets: OutfitPreset[] = [
   },
   {
     id: "festive",
-    label: "Wedding or festive",
+    label: "Festive",
     purpose: "out",
     occasion: "formal",
     formality: ["formal", "smart"],
     scent: "festive",
     prefer: { top: ["kurta", "shirt"], bottom: ["trousers"], shoes: ["formal-shoes", "loafers"], outerwear: ["blazer"], accessory: ["watch"] },
     layer: 0.4,
-    hint: "A kurta, or a shirt with a blazer, and your best shoes.",
+    hint: "For weddings and festivals: a kurta, or a shirt with a blazer, and your best shoes.",
   },
   {
     id: "interview",

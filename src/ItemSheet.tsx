@@ -248,31 +248,49 @@ export function ItemSheet({
               data-testid="photo-input"
               onChange={(e) => photoChosen(e.target.files?.[0])}
             />
-            <button
-              className="big-choice"
-              disabled={!canAnalyse}
-              onClick={() => fileInput.current?.click()}
-            >
-              <Icon name="camera" />
-              <span>
-                <b>Upload a photo</b>
-                <small>{canAnalyse ? "Take one or pick from your gallery. AI fills in the details." : "Sign in to use photo capture."}</small>
-              </span>
-            </button>
-            <button className="big-choice" disabled={!canAnalyse} onClick={() => setStep("describe")}>
-              <Icon name="sparkle" />
-              <span>
-                <b>Describe it</b>
-                <small>{canAnalyse ? "Type a few words, AI does the rest." : "Sign in to use AI fill-in."}</small>
-              </span>
-            </button>
-            <button className="big-choice" onClick={() => setStep("form")}>
-              <Icon name="edit" />
-              <span>
-                <b>Add manually</b>
-                <small>Pick type and colour with a few taps.</small>
-              </span>
-            </button>
+            {(() => {
+              const manual = (
+                <button key="manual" className="big-choice" onClick={() => setStep("form")}>
+                  <Icon name="edit" />
+                  <span>
+                    <b>Add manually</b>
+                    <small>Pick type and colour with a few taps.</small>
+                  </span>
+                </button>
+              );
+              const ai = [
+                <button
+                  key="photo"
+                  className="big-choice"
+                  disabled={!canAnalyse}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  <Icon name="camera" />
+                  <span>
+                    <b>Upload a photo</b>
+                    {canAnalyse && <small>Take one or pick from your gallery. AI fills in the details.</small>}
+                  </span>
+                </button>,
+                <button key="describe" className="big-choice" disabled={!canAnalyse} onClick={() => setStep("describe")}>
+                  <Icon name="sparkle" />
+                  <span>
+                    <b>Describe it</b>
+                    {canAnalyse && <small>Type a few words, AI does the rest.</small>}
+                  </span>
+                </button>,
+              ];
+              // Without sign-in only manual entry works, so it comes first and
+              // the AI options sit under one plain explanation.
+              return canAnalyse ? (
+                [...ai, manual]
+              ) : (
+                <>
+                  {manual}
+                  <p className="muted small">Sign in to add pieces from a photo or a description.</p>
+                  {ai}
+                </>
+              );
+            })()}
             {error && (
               <p className="alert" role="alert">
                 {error}
@@ -297,14 +315,6 @@ export function ItemSheet({
         <>
           {!isNew && (
             <div className="foot-left">
-              <button
-                type="button"
-                className="ghost danger"
-                disabled={busy}
-                onClick={() => void act("delete")}
-              >
-                <Icon name="trash" /> Delete
-              </button>
               {wanted ? (
                 <button
                   type="button"
@@ -726,6 +736,17 @@ export function ItemSheet({
             <p className="alert" role="alert">
               {error}
             </p>
+          )}
+          {!isNew && (
+            /* Kept away from Save so it is never tapped by mistake; it still asks first. */
+            <button
+              type="button"
+              className="ghost danger delete-item"
+              disabled={busy}
+              onClick={() => void act("delete")}
+            >
+              <Icon name="trash" /> Delete {wanted ? "from buy list" : perfume ? "this perfume" : "this piece"}
+            </button>
           )}
         </div>
       </form>

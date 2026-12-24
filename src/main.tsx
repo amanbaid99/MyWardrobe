@@ -462,7 +462,8 @@ export function App() {
             {demo && (
               <p className="notice demo">
                 <span>
-                  <b>Sample wardrobe.</b> Changes last until you leave.
+                  <b>Sample wardrobe.</b>{" "}
+                  <span className="demo-detail">Changes last until you leave.</span>
                 </span>
                 <button className="link" onClick={signIn}>
                   Use my account

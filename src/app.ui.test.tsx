@@ -289,11 +289,10 @@ test("pieces can be tagged for work and the closet and outfits filter by it", as
   expect(screen.getAllByRole("button", { name: /^Open / })).toHaveLength(1);
   fireEvent.click(screen.getAllByRole("button", { name: /Outfits/ })[0]);
   await screen.findByRole("heading", { name: "Outfits" });
-  fireEvent.click(within(screen.getByRole("group", { name: "Outfit for" })).getByRole("button", { name: "Work" }));
-  fireEvent.click(screen.getByRole("button", { name: "Choose top" }));
-  const tops = within(screen.getByRole("group", { name: "Choose top" })).getAllByRole("button");
-  expect(tops.map((b) => b.textContent)).toEqual(["None", expect.stringMatching(/Charcoal/)]);
-  expect(screen.getByRole("button", { name: /No bottom for work|Choose bottom/ })).toBeTruthy();
+  // Outfits asks one question ("Dress for"); there is no separate wear-for or occasion filter.
+  expect(screen.queryByRole("group", { name: "Outfit for" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Occasion" })).toBeNull();
+  expect(screen.getByRole("group", { name: "Dress for" })).toBeTruthy();
 });
 
 test("colour shows common swatches, more on request, and any picked shade", async () => {
@@ -523,16 +522,18 @@ test("occasion presets dress the look for an interview and clear when tapped aga
   await screen.findByRole("heading", { name: "Outfits" });
   const presets = screen.getByRole("group", { name: "Dress for" });
   expect(within(presets).getAllByRole("button").map((b) => b.textContent)).toEqual([
+    "Anything",
+    "Everyday",
     "Office",
     "Date night",
-    "Wedding or festive",
+    "Festive",
     "Interview",
     "Travel",
   ]);
+  expect(within(presets).getByRole("button", { name: "Anything" }).getAttribute("aria-pressed")).toBe("true");
   fireEvent.click(within(presets).getByRole("button", { name: "Interview" }));
   expect(screen.getByRole("button", { name: "Top: Oxford shirt. Change" })).toBeTruthy();
   expect(screen.getByRole("button", { name: /^Shoes: (Black oxfords|Brown loafers)\. Change$/ })).toBeTruthy();
-  expect(within(screen.getByRole("group", { name: "Occasion" })).getByRole("button", { name: "Formal" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByText(/no patterns/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Shuffle" }));
   expect(screen.getByRole("button", { name: "Top: Oxford shirt. Change" })).toBeTruthy();
@@ -540,6 +541,7 @@ test("occasion presets dress the look for an interview and clear when tapped aga
   expect(screen.queryByText(/no patterns/)).toBeNull();
   fireEvent.click(within(presets).getByRole("button", { name: "Travel" }));
   expect(screen.getByRole("button", { name: "Shoes: White sneakers. Change" })).toBeTruthy();
-  fireEvent.click(within(screen.getByRole("group", { name: "Occasion" })).getByRole("button", { name: "Any" }));
+  fireEvent.click(within(presets).getByRole("button", { name: "Anything" }));
   expect(within(presets).getByRole("button", { name: "Travel" }).getAttribute("aria-pressed")).toBe("false");
+  expect(within(presets).getByRole("button", { name: "Anything" }).getAttribute("aria-pressed")).toBe("true");
 });

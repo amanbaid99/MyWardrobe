@@ -153,7 +153,7 @@ export function BuyList({
                           </span>
                         </span>
                         {w.inspired_by && (
-                          <span className={w.is_clone ? "badge clone" : "badge"}>
+                          <span className="lineage">
                             {w.is_clone ? "Clone of" : "Inspired by"} {w.inspired_by}
                           </span>
                         )}
@@ -174,7 +174,7 @@ export function BuyList({
                     <div className="want-actions">
                       {link && (
                         <a
-                          className="ghost"
+                          className="secondary"
                           href={link}
                           target="_blank"
                           rel="noopener noreferrer"

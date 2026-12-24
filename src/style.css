@@ -370,6 +370,9 @@ legend {
 .chip .icon {
   width: 15px;
   height: 15px;
+}
+/* Only the filled heart (Favourites) is red; other chip icons follow the text. */
+.chip .icon[fill="currentColor"] {
   color: #d0473a;
 }
 .choice-chip.chosen {
@@ -748,6 +751,17 @@ main {
 .notice.demo {
   margin-bottom: 14px;
 }
+/* On phones the sample banner is one short line: what it is, and the way out. */
+@media (max-width: 699px) {
+  .notice.demo {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: 10px 14px;
+  }
+  .notice.demo .demo-detail {
+    display: none;
+  }
+}
 .alert {
   color: var(--danger);
   font-size: 0.92rem;
@@ -888,6 +902,10 @@ main {
 .fav.on {
   color: #d0473a;
 }
+/* On white cards the heart sits in a soft circle, matching the closet tiles. */
+.perfume .fav {
+  background: var(--surface-2);
+}
 
 /* ---------- Perfumes ---------- */
 .perfume-list {
@@ -931,18 +949,6 @@ main {
 .perfume-name {
   font: 600 1.15rem/1.25 var(--font);
   letter-spacing: -0.02em;
-}
-.badge {
-  justify-self: start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.badge.clone {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 .lineage {
   color: var(--ink-2);
@@ -1383,6 +1389,12 @@ main {
   color: inherit;
   text-decoration: none;
 }
+/* Shop and Bought it are a matched pair of small buttons, so price and name lead the card. */
+.want-actions .secondary {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.88rem;
+}
 .field-pair {
   display: grid;
   gap: 14px;
@@ -1410,17 +1422,38 @@ main {
 }
 .builder {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 16px;
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-.builder-top {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: space-between;
+/* One "Dress for" row. On phones it scrolls sideways in one line with faded edges. */
+.dress-for .chip-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: -6px -16px;
+  padding: 6px 16px;
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 32px), transparent);
+}
+.dress-for .chip-row::-webkit-scrollbar {
+  display: none;
+}
+.dress-for .chip {
+  flex: none;
+}
+@media (min-width: 900px) {
+  .dress-for .chip-row {
+    flex-wrap: wrap;
+    margin: -6px 0;
+    padding: 6px 0;
+    mask-image: none;
+  }
+}
+.builder-actions {
+  align-items: center;
 }
 .slot {
   position: relative;
@@ -1604,6 +1637,35 @@ main {
 .slot.body:not(.filled) + .slot.body,
 .slot.body + .slot.body:not(.filled) {
   margin-top: -10%;
+}
+/* Nothing picked yet: a short outline of the outfit, so the page is not one big empty box. */
+.body-stack.empty {
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 10px;
+}
+.body-stack.empty > .slot.body.body {
+  --w: 30%;
+  margin-top: 0;
+  aspect-ratio: 0.9;
+}
+.body-stack.empty .slot.body:not(.filled) .slot-hit::before {
+  inset: 0;
+}
+/* The extras sit in a row under the empty outline instead of a tall side rail. */
+.canvas:has(.body-stack.empty) {
+  grid-template-columns: minmax(0, 400px);
+}
+.canvas:has(.body-stack.empty) .rail {
+  display: flex;
+  width: auto;
+  gap: 10px;
+}
+.canvas:has(.body-stack.empty) .slot.rail {
+  flex: 1 1 0;
+  aspect-ratio: auto;
+  min-height: 56px;
 }
 /* A layer is drawn over the top and cut open down the middle so the top shows through. */
 .slot.worn .layer-over {
@@ -2314,13 +2376,16 @@ main {
 .item-form .fields {
   gap: 16px;
 }
+/* Field names read the same whether they label an input or a set of chips. */
 .item-form legend {
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  color: var(--ink-2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--ink);
   margin-bottom: 6px;
+}
+.delete-item {
+  justify-self: start;
+  margin-top: 8px;
 }
 .item-form .choice-chip {
   min-height: 34px;
